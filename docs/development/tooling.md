@@ -1,69 +1,133 @@
-# Phase 0 Tooling and Compatibility
+# Development Tooling and Operations
 
-The repository intentionally installs only tooling and dependencies used now.
-Application dependency selection is deferred to the phase that introduces it.
-Do not infer FastAPI/LangGraph/AsyncRedisSaver/Redis compatibility from Phase 0
-HTTP smoke tests. Phase 1 must resolve and test the server, driver, checkpoint
-package and Redis image together, including Search/JSON capabilities. Frontend npm
-lockfiles begin with actual frontend implementation.
+## Dependencies and compatibility
 
-## Resolved environment
+One root `pyproject.toml`/`uv.lock` manages the backend and development tools on
+Python >=3.13,<3.14. No duplicate backend manifest is introduced. `uv sync --locked`
+and `uv run --locked` enforce actual resolution; `uv lock --check --offline`
+checks consistency. Phase 0's original tooling and all 28 verifier tests remain.
 
-On 2026-11-25, uv 0.10.4 resolved `uv.lock` for Python >=3.13,<3.14 and installed
-successfully using CPython 3.13.9 on macOS arm64. Direct dependency constraints
-select a stable HTTPX release line and bounded tool release lines. Actual resolved
-versions were HTTPX 0.28.1, python-dotenv 1.2.4, Pytest 8.4.2, respx 0.22.0,
-Ruff 0.14.14, mypy 1.20.2, pre-commit 4.7.0 and pymarkdownlnt 0.9.42.
-The lock includes transitive versions and artifact hashes; `uv sync --locked`
-installed 39 packages successfully. No hand-authored lockfile or speculative
-production dependencies were added. Default dev dependencies are included in sync.
+Phase 1 resolved FastAPI 0.165.0, Uvicorn 0.54.0, Pydantic 2.14.4, Pydantic Settings
+2.16.3, SQLAlchemy 2.0.58, asyncpg 0.32.0, Alembic 1.20.1, redis-py 7.4.1,
+LangGraph 1.2.24 and langgraph-checkpoint-redis 0.6.0 on Python 3.13.9. The lock
+contains 92 packages, including transitive LangChain Core/LangSmith/redisvl required
+by the approved checkpoint package. No OpenAI SDK or frontend dependencies are
+added. No semantic cache, vector database, RAG or tracing functionality is used.
 
-The root `pyproject.toml` owns Phase 0 utilities; no empty backend package exists.
-Python 3.13 was selected from supported installed interpreters, not the host's
-newest 3.14 default. This bounds compatibility checks honestly to one interpreter
-line. CI pins uv 0.10.4 and provisions Python 3.13 on Linux; that remote run has not
-been observed. See [uv locking documentation](https://docs.astral.sh/uv/concepts/projects/sync/),
-[HTTPX documentation](https://www.python-httpx.org/compatibility/) and
-[Ruff installation documentation](https://docs.astral.sh/ruff/installation/).
+The maintained SQLAlchemy 2.0 line matches the frozen stack. asyncpg supplies native
+asynchronous PostgreSQL access. Redis 8.2.3 is selected for bundled JSON/Search;
+PostgreSQL 17.10-alpine is pinned. Python 3.13.9-slim-bookworm and uv 0.10.4 are
+pinned in the multi-stage image. Runtime compatibility is now verified by 14 real-service tests, the successful
+backend image build and healthy container/recreation checks. Dependency resolution
+alone was not used as runtime proof.
 
-## Current checks
+Sources: [checkpoint package](https://github.com/redis-developer/langgraph-redis),
+[SQLAlchemy asyncio](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html),
+[FastAPI lifespan](https://fastapi.tiangolo.com/advanced/events/),
+[Redis Docker](https://redis.io/docs/latest/operate/oss_and_stack/install/install-stack/docker/).
 
-`make check` runs Ruff lint, strict mypy on scripts, Pytest/respx, Markdown quality,
-local Markdown link and required-document checks, diagram inventory, high-confidence
-secret patterns, and Ruff formatting verification. Formatting is applied with
-`make format`; `make check` does not rewrite files. Optional `make hooks` installs
-local pre-commit hooks using the same locked tools. Hook configuration is validated
-locally; hook installation is left to the repository owner.
+## Configuration and connection contexts
 
-The secret guard is intentionally narrow: long Cal.com/OpenAI token patterns and
-private key headers. It suppresses values and complements ignore rules and human
-review; it cannot establish absence of every possible secret. English-only content
-is a review requirement rather than a runtime restriction on user/external data.
-The checks do not attempt to classify or reject multilingual scheduling content.
+Pydantic Settings reads constructor values, then process environment, then the
+selected dotenv file, then defaults. `CALPILOT_ENV_FILE` selects that file for
+application/migration startup; use `/dev/null` for an isolated environment.
+`.env` remains the default, ignored and private. `_env_file=None` isolates unit tests.
+The standalone Phase 0 verifier keeps its own documented `--env-file` behavior.
 
-Markdown checks disable line-length enforcement for readable tables, duplicate
-heading enforcement for repeated document sections, HTML restrictions and table
-spacing enforcement. Other standard structural rules remain enabled. PR templates
-are checked with the same rules. Repository checks cover required files, eight ADRs,
-sixteen ordered diagrams and existing local link targets; they are not a substitute
-for Mermaid syntax validation.
+Mock Mode is the default and needs no external keys. PostgreSQL requires a nonempty
+password; Live Mode also validates Cal.com and OpenAI keys without contacting them.
+Secret fields redact representations. Startup validation errors identify fields
+without including values. The database URL is constructed with SQLAlchemy URL.create,
+not string interpolation, so reserved password characters are handled safely.
 
-## Mermaid validation
+Use one set of POSTGRES_HOST/PORT/DB/USER/PASSWORD settings. Compose shares DB/user/
+password between backend and PostgreSQL and overrides the backend host/port to
+postgres:5432. It overrides Redis to redis:6379. `.env.example` uses localhost for
+native processes; no database ports are published by development Compose. Native
+`make serve` therefore requires separately reachable local databases or the test
+ports explicitly configured. Do not expect localhost to reach an unexposed
+container. Never introduce a second inconsistent database URL setting.
 
-A temporary external tool installation used `mermaid@11.12.2` and `jsdom@26.1.0`
-with the existing Node 20.3.1. It did not create a frontend or npm dependencies in
-the repository. The validation script extracted all sixteen Mermaid fenced blocks,
-initialized Mermaid in a DOM environment and awaited `mermaid.parse` for each.
-Temporary dependencies and parser script reside under `/private/tmp/calpilot-mermaid`.
-This syntax check does not establish visual rendering quality. GitHub rendering
-was not inspected. Review actual diagrams visually before final presentation.
+Pool size/overflow, request and readiness timeouts, timezone, action expiry and log
+level are typed settings. Relative scheduling time interpretation is future work.
+Optional LangSmith fields are reserved; no tracing is activated in this phase.
 
-## CI expansion
+## Database, migrations and transactions
 
-Phase 0 CI triggers on push and pull request, grants read-only contents access,
-installs the lockfile, runs `make check` and `git diff --check`, and has a ten-minute
-job timeout. It needs no secrets, databases or external scheduling calls.
-Later phases add backend integrations with PostgreSQL/Redis, frontend lint/type/unit
-checks, builds, Playwright and deterministic Agent evaluations when those components
-exist. Mock providers remain the default, and live mutation verification is never
-part of ordinary CI. Remote workflow results must be observed before claiming success.
+`backend/app/db/models.py` describes exactly five application tables. Alembic
+revision 0001 contains frozen SQL for tables, constraints, indexes and an action
+guard trigger; it does not call ORM create_all. `metadata` maps to Message.details
+rather than SQLAlchemy's reserved metadata attribute. Message sequence identity
+numbers provide deterministic ordering even when timestamps tie. Session/mode and
+task/session composite foreign keys enforce action ownership. Task dependency
+edges must reference the same session and cannot self-reference; a general planner
+and multi-parent DAG are deferred.
+
+Deletion is RESTRICT throughout the audit chain. Archive sessions through the
+archived_at field rather than deleting messages/tasks/actions implicitly. Any
+future retention/purge operation requires separate design. Cal.com-owned bookings,
+event types and availability have no local production tables.
+
+Repositories flush but never commit. Services own `async with session.begin()`;
+rollback undoes all changes. Action payload, owner, kind, expiry and idempotency
+identity are immutable. Confirmation binds an explicit authorization signal to
+session, mode, payload and expiration. The production authorization endpoint and
+conversational consent interpretation do not exist yet. Claim is one conditional
+PostgreSQL UPDATE, never a Redis-lock-based decision. UNKNOWN actions cannot be
+claimed again. Stale EXECUTING actions are identified for future reconciliation,
+not automatically retried. No strict external exactly-once guarantee is claimed.
+
+`make up` starts three services. Backend startup runs Alembic under a PostgreSQL
+session advisory lock, then replaces its process with Uvicorn. Failed migration
+stops startup with sanitized output. The lock serializes simultaneous migration
+invocations. `make migrate` explicitly upgrades an already available database.
+For native processes, use `PYTHONPATH=backend uv run --locked alembic -c
+backend/alembic.ini upgrade head` with correct local settings. Never downgrade an
+owner development database. The integration fixture creates and owns a random
+calpilot_test_<UUID> database before exercising downgrade/re-upgrade there only.
+
+## Redis and checkpoints
+
+Runtime keys are `calpilot:<mode>:<session-UUID>:<name>`; locks add a lock_ name.
+JSON-compatible values have TTL 1–86400 seconds. Lock leases are bounded to 300
+seconds and use random ownership tokens. Atomic Lua compare-and-delete prevents
+another request releasing a lock, including after lease expiry and reacquisition.
+A lease may expire while its owner is still working; PostgreSQL claims remain the
+correctness boundary. Never store credentials or authorize from cached availability.
+
+AsyncRedisSaver uses the official package, not a parallel implementation. It shares
+the lifespan Redis client, uses calpilot:checkpoint/calpilot:checkpoint_write prefixes
+and threads `calpilot:<mode>:<session-UUID>`. Readiness checks JSON/Search commands,
+initializes indexes and exercises checkpoint lookup. Temporary dependency loss
+leaves liveness available and readiness at 503; startup does not silently switch
+to in-memory state. Future workflows must validate durable PostgreSQL state before
+resuming any potentially dispatched operation.
+
+A test-only graph increments an integer, persists through the official saver,
+checks mock/live thread isolation and retrieves state through a newly initialized
+saver. The real integration now passes, including fresh-saver recovery. A separate built-
+container check also recovered PostgreSQL/Redis state and an official checkpoint
+after complete container recreation with retained named volumes. See the acceptance
+report for executed commands and non-blocking upstream deprecation warnings.
+
+## Tests and CI
+
+`make check` runs Ruff lint/format, strict mypy for scripts/backend, offline tests,
+Markdown and repository policy checks. `make test-integration` requires dedicated
+PostgreSQL and Redis services and does not skip when unavailable. Use
+`make integration-up`/`make integration-down` for a separate project, no owner `.env`
+and tmpfs storage. CI supplies the same non-production credentials on dedicated
+service containers. It checks migrations, database constraints, rollback, ownership,
+audit retention, concurrent claims, Redis TTL/locks and official checkpoints.
+
+GitHub Actions retains the offline job and adds integration and image-build jobs.
+Compose validation uses quiet output; never print interpolated configuration with
+credentials. No provider secrets, external mutations or frontend builds are used.
+Remote CI results have not been observed. `make down` does not remove named volumes;
+never add volume-deletion or reset commands to routine development.
+
+English-only authored content remains a review policy, not a restriction on user
+or scheduling data. Secret-pattern checks complement human review and ignore rules.
+Optional `make hooks` installs the existing locked pre-commit checks. All sixteen
+canonical Mermaid diagrams are retained; their syntax was checked in Phase 0,
+while visual rendering remains NOT_TESTED. Phase 1 does not claim a new visual check.

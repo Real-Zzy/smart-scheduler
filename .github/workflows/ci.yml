@@ -1,4 +1,4 @@
-name: Phase 0 quality
+name: Backend and infrastructure quality
 on:
   push:
   pull_request:
@@ -18,3 +18,41 @@ jobs:
       - run: uv sync --locked
       - run: make check
       - run: git diff --check
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.10-alpine
+        env:
+          POSTGRES_DB: calpilot_test
+          POSTGRES_USER: calpilot_test
+          POSTGRES_PASSWORD: isolated-test-only
+        ports: ["55432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U calpilot_test -d calpilot_test"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+      redis:
+        image: redis:8.2.3
+        ports: ["56379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.10.4"
+      - run: uv python install 3.13
+      - run: uv sync --locked
+      - run: make test-integration
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_PASSWORD: isolated-ci-only
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose --env-file /dev/null config --quiet
+      - run: docker compose --env-file /dev/null -f compose.test.yml config --quiet
+      - run: docker build -f backend/Dockerfile -t calpilot-backend:ci .

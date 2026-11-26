@@ -1,14 +1,23 @@
 # Development Roadmap
 
-All future phases are **NOT STARTED**. Phase 0 repository work and blocked live
-verification are tracked separately in [the report](phase0-report.md). These phases
-are engineering gates within a five-day challenge, not nine separate delivery days.
+**Phase 0 is accepted as of 2026-11-26.** The owner reported VERIFIED HTTP 200
+results for profile, event types, bookings (valid empty result) and slots; local
+repository quality checks pass. The credential blocker is resolved. Booking-detail
+verification (no available UID) and live create/reschedule/cancel tests are
+explicitly deferred to Phase 2 and do not block Phase 0 acceptance.
+
+**Phase 1 is accepted as of 2026-11-26.** All 68 offline tests and 14 real
+integration tests pass. The backend image builds, all three services are healthy,
+and PostgreSQL/Redis/checkpoint persistence survives container recreation. Earlier
+Docker blockers are resolved. Phases 2–8 are **NOT STARTED**. See
+[Phase 1 results](phase1-report.md) and the historical [Phase 0 report](phase0-report.md).
+These are engineering gates within a five-day challenge, not nine separate days.
 
 | Phase | Objective and dependencies | Deliverables | Acceptance gate |
 | --- | --- | --- | --- |
-| 0: Repository Initialization and API Verification | Inspect repository and verify current official APIs | Architecture, requirements, ADRs, read-only verifier, tests, tooling and CI | Repository checks pass; mandatory account reads verified or explicitly blocked; no full acceptance while blocked |
-| 1: Backend and Data Foundation | Depends on Phase 0 design and documented blockers | FastAPI skeleton, settings, typed contracts, Alembic application records, PostgreSQL/Redis, Compose and health checks | Local containers healthy, schema reproducible, mock mode default, session isolation and secret boundaries tested; resolve saver/image compatibility |
-| 2: Cal.com Integration and Mock Providers | Depends on Phase 1 contracts and API documentation | Shared async CalClient, isolated mock scheduler, endpoint contracts and provider errors | Actual IDs, pagination, timezones, timeouts and permissions handled; mock tests offline; separately gated live checks |
+| 0: Repository Initialization and API Verification | Inspect repository and verify current official APIs | Architecture, requirements, ADRs, read-only verifier, tests, tooling and CI | ACCEPTED: repository checks pass and applicable account reads are VERIFIED; unavailable detail check and all live mutations deferred to Phase 2 |
+| 1: Backend and Data Foundation | ACCEPTED; real integrations, build, health and persistence verified | FastAPI skeleton, settings, typed contracts, Alembic application records, PostgreSQL/Redis, Compose and health checks | Local containers healthy, schema reproducible, mock mode default, session isolation and secret boundaries tested; resolve saver/image compatibility |
+| 2: Cal.com Integration and Mock Providers | Depends on Phase 1 contracts and API documentation | Shared async CalClient, isolated mock scheduler, endpoint contracts and provider errors | Actual IDs, pagination, timezones, timeouts and permissions handled; mock tests offline; deferred booking-detail verification and separately approved dedicated live create/reschedule/cancel checks |
 | 3: Core Agent Workflows | Depends on Phase 2 services and basic authorization foundation | Single LangGraph Agent, structured extraction, clarification, contextual references and four core workflows | Before enabling ANY Agent write: durable immutable actions, explicit confirmation, ownership/integrity/expiry checks, atomic claim, revalidation and safe UNKNOWN handling pass tests |
 | 4: Safety and Reliability | Strengthens Phase 3 protection | Expanded idempotency, recovery/reconciliation, concurrency and interrupted-execution handling | Replays cannot duplicate dispatch; stale claims reconcile; uncertain mutations are never blindly retried; adversarial authorization tests pass |
 | 5: React Workspace and SSE | Depends on API/event contracts and protected actions | React workspace, Nginx build, REST/SSE proxy, cards, confirmation and reconnect behavior | Four P0 flows work through English UI; disconnect preserves durable outcomes; only localhost frontend published |

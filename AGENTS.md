@@ -4,7 +4,9 @@
 
 Read [canonical architecture](docs/architecture/system-architecture.md), relevant
 [ADRs](docs/adr/0001-modular-monolith.md), [requirements](docs/development/requirements.md)
-and [roadmap](docs/development/roadmap.md). The repository is currently Phase 0.
+and [roadmap](docs/development/roadmap.md). Phases 0 and 1 are accepted; Phase 2 has not started. Remain within Phase 1
+maintenance/verification until further instruction. See docs/development/phase1-report.md
+for real infrastructure acceptance evidence.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -44,8 +46,11 @@ blockers and deviations, and update architecture when a change is approved.
 
 ## Repository map and commands
 
-- `scripts/`: Phase 0 read-only Cal.com verifier and repository checks.
-- `tests/`: offline HTTP-mocked utility tests.
+- `backend/app/`: FastAPI factory, configuration, domain, repositories and runtime adapters.
+- `backend/migrations/`: Alembic schema and PostgreSQL action guard.
+- `backend/tests/`: offline unit tests and isolated real-service integration tests.
+- `scripts/`: read-only Cal.com verifier, health and repository checks.
+- `tests/`: preserved Phase 0 offline HTTP-mocked utility tests.
 - `docs/architecture/`: canonical target design and sixteen diagrams.
 - `docs/api/`: documentation references and account verification records.
 - `docs/adr/`: architectural decisions and trade-offs.
@@ -57,8 +62,13 @@ Use uv and Python 3.13: `make install`, `make check`, `make format`, `make test`
 check and needs a locally supplied key. Automated tests must mock HTTP and never
 require credentials. Use descriptive English `test_*` functions, Pytest and respx;
 test behavior and failure boundaries rather than copying implementation details.
-Frontend npm tooling begins when frontend code exists. Root pyproject.toml owns
-Phase 0 tooling; application packaging will be designed in Phase 1.
+Frontend npm tooling begins when frontend code exists. Root pyproject.toml owns backend and tool dependencies; no duplicate manifest.
+Use `make up`, `make down`, `make migrate`, `make serve`, `make health`,
+`make integration-up`, `make test-integration` and `make integration-down`.
+Integration tests require dedicated disposable services, never owner databases.
+Repositories flush but never commit: callers use explicit session.begin().
+Do not downgrade owner data or remove persistent volumes. Docker startup migrates
+under a PostgreSQL advisory lock before launching Uvicorn.
 
 Use Conventional Commits: `type(scope): concise imperative description`; examples
 include `docs(architecture): record action authorization` and
@@ -69,5 +79,6 @@ include `docs(architecture): record action authorization` and
 Stay within the current phase and approved scope. Update relevant documentation
 and tests, run locked checks, inspect the diff for secrets and unrelated changes,
 and report exact results and blockers. Future architecture is never presented as
-implemented. Phase 0 repository completion and live API acceptance are separate;
-missing account access blocks full acceptance, not unrelated repository work.
+implemented. Phase 0 is accepted with booking-detail and mutation verification deferred to
+Phase 2. Phase 1 is not accepted while required infrastructure validation remains
+blocked. Never equate offline test success with PostgreSQL/Redis integration success.

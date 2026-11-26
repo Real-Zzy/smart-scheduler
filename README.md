@@ -5,10 +5,20 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phase 0.** Repository documentation, minimal tooling, a read-only
-Cal.com verifier and offline tests are available. The chatbot, frontend, database,
-Agent workflows, SSE and Docker runtime are planned and are not implemented.
-Account-level API verification is blocked by missing credentials.
+**Current status: Phase 1 accepted (2026-11-26).** Phase 0 remains accepted.
+FastAPI health endpoints, typed configuration, async repositories, the five-table
+Alembic migration, Redis/checkpoint adapters, three-service Compose and expanded
+CI are implemented and locally verified. All 68 offline tests and 14 real
+integration tests pass; the backend image builds and all three services become
+healthy. PostgreSQL data, Redis runtime state and official checkpoints survived
+container recreation. See the [Phase 1 report](docs/development/phase1-report.md).
+
+Phase 2 has not started. Remote CI and visual diagram rendering remain unverified.
+
+The owner verified profile, event types, an empty booking list and slots in Phase 0.
+Booking-detail and live mutation verification remain deferred to Phase 2. Chat,
+Cal.com services, OpenAI, production Agent workflows, Action Controller, frontend
+and SSE are not implemented. No scheduling mutations run in Phase 1.
 
 ## Architecture and approved stack
 
@@ -33,8 +43,9 @@ the frozen scope and stack, and [ADRs](docs/adr/0001-modular-monolith.md) for de
 | Observability | Structured Python logging and optional LangSmith |
 | Engineering | Docker Compose, GitHub Actions, uv, npm, Makefile, pre-commit, Conventional Commits, ADRs and Mermaid |
 
-Only dependencies needed for Phase 0 are installed now. Production dependency
-versions and Redis/checkpoint compatibility must be resolved when introduced.
+The root lockfile now resolves the Phase 1 backend and checkpoint dependencies on
+Python 3.13. Redis JSON/Search and AsyncRedisSaver compatibility are verified by
+real integration and container recovery checks. No frontend or OpenAI SDK is installed.
 
 ## Repository structure
 
@@ -46,7 +57,13 @@ smart-scheduler/
 │   ├── api/                 # Official API contracts and verification records
 │   ├── adr/                 # Eight accepted architecture decisions
 │   └── development/         # Requirements, roadmap, tooling and completion report
-├── scripts/                 # Read-only API verifier and repository checks
+├── backend/
+│   ├── app/                 # API, configuration, domain, repositories and runtime
+│   ├── migrations/          # Alembic schema and durable action guard
+│   └── tests/               # Offline units and real-service integrations
+├── compose.yml              # Three-service development deployment
+├── compose.test.yml         # Separate disposable test infrastructure
+├── scripts/                 # Read-only API verifier, health and repository checks
 ├── tests/                   # Offline mocked HTTP tests
 ├── AGENTS.md                # Persistent engineering constraints
 ├── Makefile
@@ -54,8 +71,8 @@ smart-scheduler/
 └── uv.lock                  # Actually resolved dependency versions and hashes
 ```
 
-Backend and frontend directories will be added with meaningful implementation,
-not empty placeholders. Root tooling currently covers Phase 0 only.
+The frontend is deferred to Phase 5. There is one root dependency manifest and
+lockfile; backend imports work through PYTHONPATH=backend locally and in the image.
 
 ## Current setup
 
@@ -71,8 +88,43 @@ make check
 
 The lockfile is included as an artifact of real dependency resolution; use
 `uv sync --locked` and `uv run --locked` to avoid implicit dependency updates.
-Optional hook installation: `make hooks`. No application startup command exists
-in Phase 0. See [tooling notes](docs/development/tooling.md) for verified versions.
+Optional hook installation: `make hooks`. See
+[tooling and operations](docs/development/tooling.md) for verified versions,
+configuration precedence and migration/test isolation.
+
+## Backend and infrastructure commands
+
+Set POSTGRES_PASSWORD in your ignored local environment before development startup;
+this must match PostgreSQL's existing volume credentials. Do not overwrite `.env`
+or reset volumes. Mock Mode needs no Cal.com/OpenAI credentials.
+
+```sh
+make compose-check
+make up                  # Build, wait for databases, migrate, then start backend
+make health              # Local liveness and readiness
+make migrate             # Explicit serialized upgrade to head, if needed
+make down                # Stop services; retain persistent volumes
+```
+
+Only backend localhost:8000 is published in Phase 1. PostgreSQL and Redis remain
+private. GET /api/v1/health/live checks the process; GET /api/v1/health/ready probes
+PostgreSQL, Redis and checkpoint JSON/Search capabilities with bounded timeouts.
+No scheduling or conversation-management HTTP endpoints exist.
+
+For isolated real-service tests (never the owner database):
+
+```sh
+make integration-up
+make test-integration
+make integration-down
+```
+
+The test Compose project ignores `.env` and uses disposable storage plus dedicated
+localhost ports 55432/56379. Tests create a uniquely named test database, exercise
+migration upgrade/repeat/downgrade/re-upgrade and clean up only that database.
+`make check` stays offline. `make serve` runs Uvicorn locally; infrastructure must
+already be reachable using explicit host settings. `make infra-up` starts private
+Compose databases only; use `make up` for a working container-hostname environment.
 
 ## Cal.com API key preparation
 
@@ -106,11 +158,11 @@ API versions differ by endpoint; current booking listing uses cursor pagination.
 Consult the [API reference](docs/api/cal-api-reference.md) and
 [verification report](docs/api/cal-api-verification.md) before integration.
 
-## Phase 0 commands
+## Quality and diagnostic commands
 
 | Command | Current behavior |
 | --- | --- |
-| make install | Install locked Phase 0 dependencies |
+| make install | Install locked backend and tooling dependencies |
 | make check | Lint, format check, mypy, offline tests, Markdown and repository checks |
 | make test | Run offline Pytest/respx tests |
 | make lint / make format | Ruff lint / apply Python formatting |
@@ -128,8 +180,9 @@ reliability, Phase 5 React/SSE, Phase 6 P1 enhancements, Phase 7 expanded tests/
 and Phase 8 final delivery and demo video. Basic mutation safety is required before
 the first Agent write in Phase 3; Phase 4 strengthens existing protection.
 
-The [Phase 0 report](docs/development/phase0-report.md) records actual commands,
-results, acceptance statuses and external blockers. No remote CI success or live
+The [Phase 0 report](docs/development/phase0-report.md) records accepted initial
+verification; the [Phase 1 report](docs/development/phase1-report.md) records current
+commands, results, acceptance statuses and infrastructure blockers. No remote CI success or live
 API behavior is implied by local mocked tests. The current verifier reads a bounded
 first booking page; it is not the production CalClient or a complete schema validator.
 

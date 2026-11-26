@@ -3,7 +3,9 @@
 ## Evidence and authentication
 
 Reviewed official API v2 docs on **2026-11-25** via the documentation browser.
-All behavior here is **DOCUMENTED**, not account-level VERIFIED. See the
+Contracts here are documentation-derived; owner-reported account verification
+was recorded on **2026-11-26** for profile, event types, an empty booking list and
+slots. This does not verify every documented variant or error behavior. See the
 [verification report](cal-api-verification.md). Base URL: `https://api.cal.com/v2`.
 Use HTTPS and server-only `Authorization: Bearer <CAL_API_KEY>`. Create a key under
 Cal.com Settings > Security; restrict its access and lifetime where available.
@@ -128,5 +130,8 @@ is safe. See [ADR 0006](../adr/0006-idempotency-and-reconciliation.md).
 Use endpoint-specific versions, current event type `lengthInMinutes` fields and
 cursor-based booking pagination. These are adapter-level adjustments within the
 approved architecture, not changes to the stack. Pin contracts and validate against
-the actual account in Phase 2. No account behavior, permissions, empty-slot cause,
-rate-limit headers or mutation lifecycle has been experimentally established.
+the actual account in Phase 2. The owner-reported Phase 0 run verified the
+applicable account reads, including a valid empty booking list. Booking-detail
+retrieval has no available UID and is deferred to Phase 2 with live mutation
+verification. Broader permission behavior, nonempty booking schemas, empty-slot
+causes, rate-limit headers and mutation lifecycle remain unverified.

@@ -5,8 +5,9 @@
 CalPilot is a five-day backend engineering challenge: help a busy founder manage a
 Cal.com account through an interactive conversational assistant. Python is
 mandatory. Final delivery requires a professional GitHub repository, setup and
-execution README, working chatbot and short demonstration video. The repository
-is currently Phase 0; none of the running application is implemented.
+execution README, working chatbot and short demonstration video. Phase 0 is accepted. Phase 1 implements the backend/data foundation and is accepted with real
+infrastructure, image and persistence evidence. Scheduling application functionality remains
+unimplemented. See [current status](phase1-report.md).
 
 ## Priorities
 

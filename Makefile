@@ -20,3 +20,29 @@ verify-api:
 	uv run --locked python scripts/verify_cal_api.py
 hooks:
 	uv run --locked pre-commit install
+
+.PHONY: infra-up infra-down up down migrate serve health integration-up integration-down test-integration compose-check build
+infra-up:
+	docker compose up -d --wait postgres redis
+infra-down:
+	docker compose stop postgres redis
+up:
+	docker compose up --build -d --wait
+down:
+	docker compose down
+migrate:
+	docker compose run --rm --no-deps backend alembic -c backend/alembic.ini upgrade head
+serve:
+	PYTHONPATH=backend uv run --locked uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+health:
+	uv run --locked python scripts/check_health.py
+integration-up:
+	docker compose --env-file /dev/null -p calpilot-phase1-tests -f compose.test.yml up -d --wait
+integration-down:
+	docker compose --env-file /dev/null -p calpilot-phase1-tests -f compose.test.yml down
+test-integration:
+	CALPILOT_INTEGRATION=1 uv run --locked pytest backend/tests/integration
+compose-check:
+	docker compose config --quiet
+build:
+	docker build -f backend/Dockerfile -t calpilot-backend:phase1 .

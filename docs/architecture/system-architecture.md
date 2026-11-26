@@ -3,8 +3,12 @@
 ## Status and architectural contract
 
 This is the canonical approved **target architecture**, documented in Phase 0 on
-2026-11-25. Only documentation, repository checks and the standalone API smoke
-utility exist. Every application component and workflow below is planned. P1 and
+2026-11-25. Phase 0 is accepted. Phase 1 now implements a FastAPI health foundation, typed
+settings, five-table Alembic migration, repositories, Redis runtime helpers,
+AsyncRedisSaver infrastructure and three-service Compose configuration. Real
+container verification now passes: Phase 1 is accepted with real PostgreSQL/Redis
+integrations, image build, healthy services and persistence across recreation. Scheduling
+workflows, frontend, SSE and the full Action Controller remain planned. P1 and
 P2 diagrams describe future scope, not implemented or required Phase 0 behavior.
 See [requirements](../development/requirements.md), [roadmap](../development/roadmap.md)
 and the [ADRs](../adr/0001-modular-monolith.md) before implementation.
@@ -60,6 +64,31 @@ Store instants in UTC and preserve the user's IANA timezone for display and inte
 Resolve relative dates with an explicit reference instant. Clarify ambiguous times,
 DST gaps/folds and ambiguous booking matches before preparation. Only actual
 provider data may supply event type IDs or booking UIDs.
+
+## Phase 1 implementation boundaries
+
+The backend package is `backend/app`, imported as `app` with `PYTHONPATH=backend`.
+The root manifest and lockfile are shared by local tools and the image. Only health
+HTTP routes exist. Resources are lifespan-owned; network work never occurs at
+module import. PostgreSQL transactions remain caller-owned. Action preparation,
+confirmation and atomic claims are repository primitives, not an exposed execution
+controller or an external mutation capability.
+
+The five tables follow the target ER design with session/mode composite foreign
+keys, deterministic message sequence numbers and restrictive deletion. Sessions
+can be archived rather than cascading audit deletion. Tasks currently have one
+validated same-session dependency edge; a multi-intent planner/DAG is not implemented.
+Payload, owner, kind, expiry and idempotency identity are immutable at the database
+level; a PostgreSQL trigger also enforces the action transition graph.
+
+Phase 1 Compose has backend, PostgreSQL and Redis, persistent named volumes and
+no host database ports. Backend localhost:8000 publishing is a temporary development
+exception approved for this phase. Startup applies serialized Alembic migrations
+before Uvicorn; the final Nginx frontend topology below remains the Phase 5 target.
+Redis checkpoint keys use `calpilot:` prefixes and mode/session thread identities;
+critical authorization still belongs to PostgreSQL. Full operating instructions,
+actual validation limits and acceptance status are in the
+[Phase 1 report](../development/phase1-report.md).
 
 ## Diagram 1 — System Context
 
