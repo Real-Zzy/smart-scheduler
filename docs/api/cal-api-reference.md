@@ -1,0 +1,132 @@
+# Cal.com API Reference
+
+## Evidence and authentication
+
+Reviewed official API v2 docs on **2026-11-25** via the documentation browser.
+All behavior here is **DOCUMENTED**, not account-level VERIFIED. See the
+[verification report](cal-api-verification.md). Base URL: `https://api.cal.com/v2`.
+Use HTTPS and server-only `Authorization: Bearer <CAL_API_KEY>`. Create a key under
+Cal.com Settings > Security; restrict its access and lifetime where available.
+OAuth is recommended by Cal.com for distributed integrations; this local challenge
+uses the owner's API key. Do not add deprecated Platform infrastructure.
+
+Sources: [documentation index](https://cal.com/docs/llms.txt) and
+[API introduction](https://cal.com/docs/api-reference/v2/introduction).
+The introduction describes authentication broadly; individual schemas expose
+optional authentication on some public booking/event-type paths. CalPilot sends
+the owner's credential for all account checks and does not rely on public access.
+
+## Endpoint contracts
+
+Versions below are independent, not a shared global default. No version header is
+documented for `/me`; omit it rather than inventing one. GET endpoints have no
+request body. Endpoint schemas generally document success responses without a
+complete per-endpoint error schema; account-specific error bodies remain unverified.
+
+| Method and path | cal-api-version | Inputs and authentication | Success shape and pagination | Official source |
+| --- | --- | --- | --- | --- |
+| GET /me | None documented | Bearer required; no query parameters. OAuth needs PROFILE_READ. | 200: status plus data object containing account ID, username, email and timezone; no pagination | [Profile](https://cal.com/docs/api-reference/v2/me/get-my-profile) |
+| GET /event-types | 2026-06-12 | Bearer optional in schema; used for owner's private types. Optional username, eventSlug, usernames, orgSlug/orgId and sortCreatedAt. eventSlug requires username. | 200: status plus data array; IDs, slug, title, lengthInMinutes and booking rules. No pagination parameters in inspected schema. | [Event types](https://cal.com/docs/api-reference/v2/event-types/list-event-types) |
+| GET /bookings | 2026-05-01 | Bearer required. All query parameters optional; one status, afterStart/beforeEnd, attendee filters, event type filters, sort fields, cursor and limit. | 200: status, data array, pagination with nextCursor and hasMore. limit defaults to 50, range 1–100. | [List](https://cal.com/docs/api-reference/v2/bookings/get-all-bookings) |
+| GET /bookings/{bookingUid} | 2026-02-25 | Required path UID; Bearer optional in schema; authorized owner access used. | 200: status and booking object or recurring array; seated variants possible. No pagination. | [Retrieve](https://cal.com/docs/api-reference/v2/bookings/get-a-booking) |
+| GET /slots | 2024-09-04 | Bearer shown as required. start and end required in UTC; specify actual eventTypeId, or documented slug/owner combination. Optional timeZone, format, duration and bookingUidToReschedule. | 200: status and data map from date to slot arrays; empty data object is valid. No cursor pagination. | [Slots](https://cal.com/docs/api-reference/v2/slots/get-available-time-slots-for-an-event-type) |
+| POST /bookings | 2026-02-25 | Required start and attendee; eventTypeId or documented slug/owner alternative. Bearer optional in schema; CalPilot always uses owner credentials. | 201: status and booking data; recurring and seated variants. No pagination. | [Create](https://cal.com/docs/api-reference/v2/bookings/create-a-booking) |
+| POST /bookings/{bookingUid}/cancel | 2026-02-25 | Required path UID and JSON body; normal booking body may be empty, cancellationReason optional. seatUid required for attendee seat cancellation. Bearer needed for host-wide seat cancellation. | 200: status and booking data or recurring array; no pagination. | [Cancel](https://cal.com/docs/api-reference/v2/bookings/cancel-a-booking) |
+| POST /bookings/{bookingUid}/reschedule | 2026-02-25 | Required UID, JSON start; seated branch also seatUid. Optional reschedulingReason, rescheduledBy and lengthInMinutes. Bearer optional in schema; CalPilot uses owner credentials. | 201: status and resulting booking data; recurring/seated variants; no pagination. | [Reschedule](https://cal.com/docs/api-reference/v2/bookings/reschedule-a-booking) |
+
+For standard creation, attendee contains name and IANA timeZone; supply email for
+email-based event types, and phone details where event rules require them. Fetch
+booking fields, location options, duration options and verification requirements
+from the selected event type; do not treat the minimal request as universally
+sufficient. Use `bookingFieldsResponses` for required custom fields. Optional
+`guests` is a list of guest emails, not proof of universal multi-attendee support.
+Phase 2 must inspect nested attendee and event-type schemas before enabling writes.
+
+## Representative structures
+
+These deliberately reduced illustrative fragments are authored examples, not live
+responses or complete validation schemas. Names and personal account data are
+omitted; identifiers represent discovered values, never IDs to send as defaults.
+
+```json
+{
+  "status": "success",
+  "data": [],
+  "pagination": {"nextCursor": null, "hasMore": false}
+}
+```
+
+```json
+{
+  "status": "success",
+  "data": {"2030-01-10": [{"start": "2030-01-10T14:00:00Z"}]}
+}
+```
+
+Booking objects include `uid`, `id`, `status`, `start`, `end`, event type and
+attendees. Profile and event-type response shapes are summarized in the table.
+The utility validates only the subset necessary for a smoke check; it is not a
+full production schema validator.
+
+## Pagination, time and status semantics
+
+List version 2026-05-01 uses `cursor`/`limit` and `pagination.nextCursor`/`hasMore`,
+not offset pagination. Preserve filters between pages. A single status filter can
+be upcoming, recurring, past, cancelled or unconfirmed; multiple statuses require
+separate queries. These list categories differ from booking lifecycle status.
+The smoke utility intentionally reads one page of ten bookings; production listing
+must exhaust bounded pagination and distinguish partial results.
+
+Booking status includes accepted, pending, cancelled, rejected and awaiting_host.
+Rescheduling accepts accepted/pending bookings; cancelled/rejected/awaiting_host
+are documented 400 cases. A pending reschedule can still need Cal.com host approval.
+CalPilot confirmation does not replace that provider approval.
+
+Use UTC ISO 8601 start/end parameters and explicit IANA display timezones.
+Slots default to UTC unless `timeZone` is set; `format=range` returns start/end.
+For rescheduling, include `bookingUidToReschedule` when searching availability.
+Do not interpret a slot as a reservation or guaranteed successful mutation.
+
+## Mutations and event restrictions
+
+Ordinary cancellation may include a reason; recurring UIDs can affect multiple
+recurrences. Seat-specific behavior differs, including per-recurrence constraints.
+Default P0 support should be ordinary non-recurring, non-seated owned event types;
+clarify or explicitly reject unsupported variants rather than expanding scope
+silently. Reschedule through its endpoint and follow returned UID/linkage.
+Hidden event types/fields are only returned for the owner; other callers see public
+fields. Payment, custom location, host approval, email verification, minimum notice,
+booking windows and calendar configuration can prevent a minimal booking request.
+
+Never enable availability-bypass flags such as `allowConflicts`,
+`allowBookingOutOfBounds` or `skipBookingLimits`. Mutations always need CalPilot
+Action Controller authorization even when Cal.com accepts unauthenticated calls.
+No dedicated mutation smoke workflow is implemented or executed in Phase 0.
+
+## Errors, limits and retries
+
+The introduction documents a default API-key allowance of 120 requests/minute;
+account-specific increases are possible. Treat 429 as a rate limit and use a valid
+Retry-After if present in future production read retry logic; its presence is not
+verified. The Phase 0 verifier performs no retries at all.
+
+Handle 400 validation/rule failures, 401 authentication, 403 permissions, 404
+missing/stale target, 429 throttling and 5xx provider failures defensively.
+Except for the reschedule 400 cases above, the inspected endpoint pages do not
+fully enumerate these error contracts. Do not assume a universal error JSON shape;
+normalize internally and never print raw bodies. Test mocked cases separately
+from account experiments. Read retries may use bounded backoff in Phase 2.
+
+External timeout after mutation dispatch is UNKNOWN; never automatically retry.
+No provider idempotency guarantee was established from these endpoint pages.
+Local PostgreSQL claims reduce duplicate dispatch but do not guarantee exactly-once
+external effects. Reconcile before deciding whether another human-approved action
+is safe. See [ADR 0006](../adr/0006-idempotency-and-reconciliation.md).
+
+## Compatibility adjustments and follow-up
+
+Use endpoint-specific versions, current event type `lengthInMinutes` fields and
+cursor-based booking pagination. These are adapter-level adjustments within the
+approved architecture, not changes to the stack. Pin contracts and validate against
+the actual account in Phase 2. No account behavior, permissions, empty-slot cause,
+rate-limit headers or mutation lifecycle has been experimentally established.

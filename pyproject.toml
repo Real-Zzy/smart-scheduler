@@ -1,0 +1,32 @@
+[project]
+name = "calpilot-phase0"
+version = "0.1.0"
+description = "CalPilot repository checks and read-only Cal.com API verification"
+requires-python = ">=3.13,<3.14"
+dependencies = ["httpx>=0.28.1,<0.29", "python-dotenv>=1.1,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8.4,<9", "respx>=0.22,<0.23", "ruff>=0.14,<0.15", "mypy>=1.18,<2", "pre-commit>=4.3,<5", "pymarkdownlnt>=0.9.33,<0.10"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["scripts"]
+
+[tool.pymarkdown]
+plugins.md013.enabled = false
+plugins.md024.enabled = false
+plugins.md033.enabled = false
+plugins.md060.enabled = false
