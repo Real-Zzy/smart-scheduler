@@ -6,8 +6,11 @@ Read [canonical architecture](docs/architecture/system-architecture.md), relevan
 [ADRs](docs/adr/0001-modular-monolith.md), [requirements](docs/development/requirements.md)
 and [roadmap](docs/development/roadmap.md). Phases 0, 1 and 2 are accepted.
 Read docs/development/phase2-report.md for independently executed local checks and
-owner-supplied, separately approved live lifecycle evidence. Phase 3 is ready for
-separate authorization, but has not started. Do not start Phase 3 in this update.
+owner-supplied, separately approved live lifecycle evidence. Phase 3 is implemented
+and accepted after final-image source matching, the packaged Mock CLI lifecycle,
+privacy verification and isolated cleanup. Read docs/development/phase3-report.md
+and docs/architecture/agent-implementation.md for actual checks and limitations.
+Do not start Phase 4 without a separate instruction.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -103,3 +106,22 @@ and report exact results and blockers. Future architecture is never presented as
 implemented. Phase 0 is accepted with booking-detail and mutation verification deferred to
 Phase 2. Phase 1 is not accepted while required infrastructure validation remains
 blocked. Never equate offline test success with PostgreSQL/Redis integration success.
+
+## Phase 3 Agent boundaries
+
+- Use Resources.conversation() and the shared ConversationService for every client.
+  Never create a separate CLI workflow or expose raw mutation tools to the model.
+- Language output is untrusted typed intent/parameters. Only whole actual user input
+  and the current durable pending action can authorize a graph resume. Reuse existing
+  confirmation/claim primitives; never infer consent from model or provider text.
+- Prepare and save before the interrupt node. On resume, reload authoritative task
+  context and validate its pending identity against the checkpoint before execution.
+- Keep DB transactions short; no connection spans inference, external IO or input.
+  Processing turn markers are not automatically reclaimed; review interrupted turns.
+- Use the latest verified booking UID after rescheduling. Clear uncertain references;
+  never replay an UNKNOWN or stale execution. Preserve mode/session isolation.
+- Keep model configuration in OPENAI_MODEL, use no silent model/mode fallback, and
+  disable private prompt tracing. Only explicit synthetic diagnostics may use paid
+  model calls in this phase; CI/default checks mock external calls.
+- Phase 3 extends the existing root manifest/lockfile for LangChain/OpenAI. Frozen
+  migration history and existing scheduling interfaces remain unchanged.

@@ -12,7 +12,9 @@ Phase 1 resolved FastAPI 0.165.0, Uvicorn 0.54.0, Pydantic 2.14.4, Pydantic Sett
 LangGraph 1.2.24 and langgraph-checkpoint-redis 0.6.0 on Python 3.13.9. The lock
 contains 92 packages, including transitive LangChain Core/LangSmith/redisvl required
 by the approved checkpoint package. No OpenAI SDK or frontend dependencies are
-added. No semantic cache, vector database, RAG or tracing functionality is used.
+added in Phase 1. Phase 3 adds six compatible LangChain/OpenAI packages to the
+same lock (98 packages total). No semantic cache, vector database, RAG or private
+prompt tracing is used.
 
 The maintained SQLAlchemy 2.0 line matches the frozen stack. asyncpg supplies native
 asynchronous PostgreSQL access. Redis 8.2.3 is selected for bundled JSON/Search;
@@ -202,3 +204,25 @@ across earlier reads and that lifecycle. Follow the latest verified booking UID
 after rescheduling, including in future conversational context. Selected-timezone
 slot display and an explicit structured rescheduling success event are minor
 future presentation improvements, not Phase 2 blockers.
+
+## Phase 3 conversation operation guide
+
+Use make chat (Docker interactive terminal) or make chat ARGS='--session SESSION_UUID'
+after make up. The packaged scripts/chat_cli.py reuses Resources.conversation() and
+ConversationService. APP_MODE is server-selected and fixed per session. Mock Mode
+needs no external keys; Live Mode uses OPENAI_MODEL and the existing secret settings.
+The recommended verified model is gpt-5.4-mini; no model fallback is implemented.
+
+make verify-openai explicitly runs the two-operation synthetic diagnostic on the
+host with the local ignored configuration. It has no scheduling dependency and is
+never part of check or CI. Ordinary tests mock model HTTP; real infrastructure tests
+exercise the actual graph/checkpointer and deterministic scheduling provider.
+
+Turn request identities prevent duplicate processing under a short PostgreSQL
+session row lock. Messages/results and active task context use the existing tables;
+Redis uses the existing official saver. A process crash with an in-progress turn
+requires manual review; no automatic reclaim or external mutation retry is added.
+Normal pending workflows resume across service instances. Remote CI and diagram
+visual rendering are not inferred from local checks. See
+[Agent implementation](../architecture/agent-implementation.md) and
+[Phase 3 results](phase3-report.md) for phrases, temporal rules and safety boundaries.

@@ -7,8 +7,10 @@ This is the canonical approved **target architecture**, documented in Phase 0 on
 settings, five-table Alembic migration, repositories, Redis runtime helpers,
 AsyncRedisSaver infrastructure and three-service Compose configuration. Real
 container verification now passes: Phase 1 is accepted with real PostgreSQL/Redis
-integrations, image build, healthy services and persistence across recreation. Scheduling
-workflows, frontend, SSE and the full Action Controller remain planned. P1 and
+integrations, image build, healthy services and persistence across recreation.
+Phase 2 adds deterministic scheduling and its durable mutation boundary; Phase 3
+adds conversational workflows and the CLI. Frontend, public chat/confirmation HTTP
+transport, SSE and advanced reconciliation remain planned. P1 and
 P2 diagrams describe future scope, not implemented or required Phase 0 behavior.
 See [requirements](../development/requirements.md), [roadmap](../development/roadmap.md)
 and the [ADRs](../adr/0001-modular-monolith.md) before implementation.
@@ -122,9 +124,11 @@ separately approved live lifecycle, including replacement UID linkage and final
 cancellation. Future conversational context must adopt the latest verified booking
 UID after rescheduling before subsequent reads or mutations. The
 [Phase 2 report](../development/phase2-report.md) distinguishes the evidence sources.
-Phase 3 is ready for separate authorization and has not started.
-All sixteen diagrams below remain canonical target architecture; future Agent/UI
-features shown in them remain unimplemented.
+Phase 3 now implements the conversational service and CLI documented in
+[Agent implementation](agent-implementation.md); its verification is recorded in
+the [Phase 3 report](../development/phase3-report.md).
+All sixteen diagrams below remain canonical target architecture; future UI
+features shown in them remain unimplemented; actual Agent scope is documented separately.
 
 ## Diagram 1 — System Context
 

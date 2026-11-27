@@ -11,6 +11,11 @@ from redis.asyncio import Redis
 
 from app.core.config import Settings
 from app.db.database import Database
+from app.domain.enums import Mode
+from app.integrations.llm.live import OpenAILLMProvider
+from app.integrations.llm.mock import MockLLMProvider
+from app.integrations.llm.provider import LLMProvider
+from app.services.conversation import ConversationService
 from app.services.scheduling import SchedulingFactory
 
 
@@ -22,6 +27,7 @@ class HealthResources(Protocol):
 
 class Resources:
     def __init__(self, settings: Settings) -> None:
+        self.settings = settings
         self.database = Database(settings)
         self.redis = Redis.from_url(
             settings.redis_url.get_secret_value(),
@@ -34,6 +40,24 @@ class Resources:
             redis_client=self.redis,
             checkpoint_prefix="calpilot:checkpoint",
             checkpoint_write_prefix="calpilot:checkpoint_write",
+        )
+
+    def conversation(self) -> ConversationService:
+        # Lazy shared provider: ordinary health probes never initialize an LLM client.
+        if not hasattr(self, "llm"):
+            self.llm: LLMProvider = (
+                OpenAILLMProvider(
+                    self.settings.openai_api_key.get_secret_value(), self.settings.openai_model
+                )
+                if self.settings.app_mode == Mode.LIVE
+                else MockLLMProvider()
+            )
+        return ConversationService(
+            self.database.sessions,
+            self.scheduling,
+            self.llm,
+            self.checkpointer,
+            self.settings.app_mode,
         )
 
     async def check_postgres(self) -> None:
@@ -53,7 +77,11 @@ class Resources:
 
     async def close(self) -> None:
         try:
-            await self.scheduling.close()
+            try:
+                if hasattr(self, "llm"):
+                    await self.llm.close()
+            finally:
+                await self.scheduling.close()
         finally:
             try:
                 await self.redis.aclose()

@@ -7,8 +7,8 @@ Cal.com account through an interactive conversational assistant. Python is
 mandatory. Final delivery requires a professional GitHub repository, setup and
 execution README, working chatbot and short demonstration video. Phase 0 is accepted. Phase 1 implements the backend/data foundation and is accepted with real
 infrastructure, image and persistence evidence. Phase 2 now supplies deterministic scheduling services and mock/live provider
-adapters and is accepted following the owner-approved live lifecycle and local checks. Conversational
-Agent and UI functionality remain unimplemented. See [current status](phase2-report.md).
+adapters and is accepted following the owner-approved live lifecycle and local checks. Phase 3 adds the conversational Agent and CLI; UI remains unimplemented. See
+[current status](phase3-report.md).
 
 ## Priorities
 

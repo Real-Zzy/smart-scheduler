@@ -5,8 +5,15 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phase 2 ACCEPTED.** Phases 0 and 1 remain accepted. The owner
-completed the live lifecycle with three separate explicit human approvals.
+**Current status: Phase 3 ACCEPTED.** Phases 0–2 remain accepted. After the owner
+restarted Docker Desktop, Engine responsiveness, the unchanged final image/source
+match and the complete packaged Mock CLI lifecycle passed. The final run covered
+missing information, actual slot selection, three independent approvals,
+replacement-UID cancellation and the conversation-wide tracing guard. All 174
+offline tests passed again; the prior 52 infrastructure tests and live OpenAI
+diagnostics remain historical evidence. The isolated acceptance containers were
+removed with persistent volumes retained. Phase 4 has not started.
+Phase 2 owner-run live scheduling evidence remains valid.
 The typed Cal.com adapter, deterministic scheduling services, session-isolated
 Redis mock scheduler and durable mutation boundary are implemented. Mock workflows
 use the same authorization boundary as live workflows. Live GET profile, event
@@ -16,9 +23,10 @@ replacement UID and final cancellation. All eight required endpoint contracts
 have been exercised against the real provider across those runs.
 
 See the [Phase 2 report](docs/development/phase2-report.md) for actual checks,
-limits and the resolved live gate. OpenAI, production Agent workflows,
-confirmation HTTP endpoints, frontend and SSE remain unimplemented. Phase 3 has
-not started. Remote CI and diagram visual rendering remain unverified.
+limits and the resolved live gate. Public chat and
+confirmation HTTP endpoints, frontend and SSE remain unimplemented. Phase 3
+adds a shared conversational service, OpenAI/mock understanding and a terminal CLI;
+see the [Phase 3 report](docs/development/phase3-report.md) for current acceptance. Remote CI and diagram visual rendering remain unverified.
 
 ## Architecture and approved stack
 
@@ -43,9 +51,10 @@ the frozen scope and stack, and [ADRs](docs/adr/0001-modular-monolith.md) for de
 | Observability | Structured Python logging and optional LangSmith |
 | Engineering | Docker Compose, GitHub Actions, uv, npm, Makefile, pre-commit, Conventional Commits, ADRs and Mermaid |
 
-The unchanged root lockfile resolves the backend and checkpoint dependencies on
+The root lockfile resolves the backend and checkpoint dependencies on
 Python 3.13. Redis JSON/Search and AsyncRedisSaver compatibility are verified by
-real integration and container recovery checks. No frontend or OpenAI SDK is installed.
+real integration and container recovery checks. Phase 3 adds LangChain/OpenAI
+dependencies to the same lockfile; no frontend is installed.
 
 ## Repository structure
 
@@ -254,3 +263,51 @@ All authored content and product UI must be English. Preserve multilingual user
 messages and external data. Follow [AGENTS.md](AGENTS.md), use Conventional Commits
 such as `docs(api): record endpoint versions`, and do not publish, push or choose a
 license without owner approval.
+
+## Conversational Agent and terminal
+
+Phase 3 adds one bounded Agent, typed native tool/intent extraction, deterministic
+calendar/entity resolution and the existing PostgreSQL-authorized scheduling path.
+Read-only queries need no approval; each write previews its material details and
+pauses with an official LangGraph interrupt. Only a whole actual user turn such as
+Confirm or Go ahead approves the one current unexpired action. Quoted/model-generated
+approval cannot execute. Rescheduling updates pronouns to the verified replacement
+UID. No background worker replays UNKNOWN or interrupted processing.
+
+With local infrastructure/migrations ready and APP_MODE=mock in local configuration:
+
+```sh
+make up
+make chat
+make chat ARGS='--session SESSION_UUID'
+```
+
+Mock Mode needs no OpenAI/Cal.com key. Try a future weekday:
+
+```text
+Book a 30 minute meeting next Monday at 1 PM with Synthetic Founder, founder@example.com in UTC
+Confirm
+List my meetings next week
+Move it one hour later
+Go ahead
+Actually, cancel it
+Confirm
+/exit
+```
+
+The CLI displays the session identity for later resume and selected-timezone times.
+For missing information, supply name/email/duration when asked; choose a displayed
+slot by number. No rejects a preview; Actually, make it 4 PM instead supersedes it
+and requires new approval. A read interruption preserves the original task; type
+resume to continue. Use explicit AM/PM or HH:MM; ambiguous DST times are clarified.
+
+Live Mode uses only the configured OPENAI_MODEL and owner credentials; the verified
+configuration was gpt-5.4-mini. Set configuration yourself without committing secrets.
+Run make verify-openai explicitly for two bounded synthetic inference operations;
+it never calls Cal.com and is excluded from automated checks/CI. Starting live chat
+does not authorize a mutation: review and approve each exact preview yourself.
+No real scheduling mutation was executed during Phase 3 implementation.
+
+[Agent implementation](docs/architecture/agent-implementation.md) documents actual
+graph topology, tool boundaries, temporal rules, mock phrases and recovery limits.
+Phase 4 has not started; no frontend, SSE or chat/confirmation HTTP endpoint is added.

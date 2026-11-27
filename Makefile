@@ -53,3 +53,9 @@ test-scheduling:
 # Interactive only; pass owner-approved flags with ARGS. Never called by CI/check.
 smoke-cal-lifecycle:
 	docker compose run --rm --no-deps -it backend python /app/scripts/smoke_cal_lifecycle.py $(ARGS)
+
+.PHONY: chat verify-openai
+chat:
+	docker compose run --rm --no-deps -it backend python /app/scripts/chat_cli.py $(ARGS)
+verify-openai:
+	PYTHONPATH=backend uv run --locked python scripts/verify_openai.py
