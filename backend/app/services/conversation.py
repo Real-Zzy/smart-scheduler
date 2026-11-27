@@ -4,7 +4,7 @@ import logging
 import re
 from datetime import datetime, timedelta
 from typing import Any, TypedDict
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -20,10 +20,11 @@ from app.core.logging import correlation_id
 from app.db.models import Action, Message, Task
 from app.domain.enums import ActionState, Intent, Mode, Role, TaskStatus
 from app.domain.time import Clock, timezone, utc_now
-from app.integrations.cal.errors import SchedulingError
+from app.integrations.cal.errors import AuthorizationFailure, SchedulingError
 from app.integrations.llm.provider import LanguageError, LLMProvider
 from app.repositories.actions import ActionRepository
 from app.repositories.conversations import ConversationRepository
+from app.runtime.fencing import TurnLease, require_turn, turn_lease
 from app.runtime.redis import thread_id
 from app.schemas.agent import (
     AgentIntent,
@@ -37,6 +38,7 @@ from app.schemas.agent import (
     TemporalExpression,
     UserTurn,
 )
+from app.schemas.recovery import RecoveryInfo
 from app.schemas.scheduling import (
     AvailabilityQuery,
     BookingAttendee,
@@ -44,6 +46,9 @@ from app.schemas.scheduling import (
     CreateBookingRequest,
     RescheduleBookingRequest,
 )
+from app.services.confirmation import ApprovalEvent, ConfirmationService
+from app.services.recovery.actions import ActionRecoveryService
+from app.services.recovery.turns import TurnRecoveryService, authoritative_response, preview
 from app.services.scheduling import SchedulingFactory
 
 
@@ -73,9 +78,11 @@ class ConversationService:
         checkpointer: BaseCheckpointSaver[Any],
         mode: Mode,
         clock: Clock = utc_now,
+        stale_seconds: int = 900,
     ) -> None:
         self.sessions, self.scheduling, self.llm = sessions, scheduling, llm
         self.checkpointer, self.mode, self.clock = checkpointer, mode, clock
+        self.stale_seconds = stale_seconds
 
     async def create(self, zone: str) -> UUID:
         timezone(zone)
@@ -84,7 +91,7 @@ class ConversationService:
 
     async def _admit(
         self, sid: UUID, turn: UserTurn
-    ) -> tuple[UUID, UUID, str, ConversationContext] | AgentResponse:
+    ) -> tuple[UUID, UUID, str, ConversationContext, str] | AgentResponse:
         # Row lock serializes admission only. No DB connection spans model/provider IO.
         async with self.sessions() as db, db.begin():
             owner = await ConversationRepository(db).get(sid, self.mode)
@@ -112,11 +119,13 @@ class ConversationService:
                     and item.role == Role.USER
                 ):
                     if item.content != turn.text:
+                        logging.getLogger("calpilot").info("duplicate_request_rejected")
                         return response(
                             "That request identity was already used for different input.",
                             ConversationStatus.ERROR,
                             error_code="request_identity_mismatch",
                         )
+                    logging.getLogger("calpilot").info("request_deduplicated")
                     saved = item.details.get("response")
                     return (
                         AgentResponse.model_validate(saved)
@@ -148,11 +157,30 @@ class ConversationService:
                 )
             context = ConversationContext.model_validate(task.parameters["agent_state"])
             message = await ConversationRepository(db).add_message(sid, Role.USER, turn.text)
-            message.details = {"request_id": str(turn.request_id), "processing": True}
-            return task.id, message.id, owner.timezone, context
+            lease = uuid4().hex
+            message.details = {
+                "request_id": str(turn.request_id),
+                "processing": True,
+                "lease_token": lease,
+                "started_at": self.clock().isoformat(),
+                "task_id": str(task.id),
+                "action_id": str(context.pending.action_id) if context.pending else None,
+            }
+            return task.id, message.id, owner.timezone, context, lease
 
     async def _save(self, task_id: UUID, context: ConversationContext) -> None:
         async with self.sessions() as db, db.begin():
+            message = await require_turn(db, turn_lease.get())
+            if message is not None:
+                message.details = {
+                    **message.details,
+                    "action_id": str(context.pending.action_id)
+                    if context.pending
+                    else message.details.get("action_id"),
+                    "staged_response": context.response.model_dump(mode="json")
+                    if context.response
+                    else None,
+                }
             task = await db.get(Task, task_id)
             assert task is not None
             task.parameters = {"agent_state": context.model_dump(mode="json")}
@@ -174,10 +202,34 @@ class ConversationService:
             return await self._turn(sid, turn)
 
     async def _turn(self, sid: UUID, turn: UserTurn) -> AgentResponse:
+        action_recovery = self.recovery(sid)
+        await TurnRecoveryService(
+            self.sessions, action_recovery, self.clock, self.stale_seconds
+        ).recover()
         admitted = await self._admit(sid, turn)
         if isinstance(admitted, AgentResponse):
             return admitted
-        task_id, message_id, zone, context = admitted
+        task_id, message_id, zone, context, lease = admitted
+        lease_token = turn_lease.set(TurnLease(message_id, sid, lease))
+        try:
+            return await self._process_turn(sid, turn, task_id, message_id, zone, context)
+        finally:
+            turn_lease.reset(lease_token)
+
+    def recovery(self, sid: UUID) -> ActionRecoveryService:
+        return ActionRecoveryService(
+            self.sessions, self.scheduling.for_session(sid), sid, self.clock, self.stale_seconds
+        )
+
+    async def _process_turn(
+        self,
+        sid: UUID,
+        turn: UserTurn,
+        task_id: UUID,
+        message_id: UUID,
+        zone: str,
+        context: ConversationContext,
+    ) -> AgentResponse:
         token = correlation_id.set(str(turn.request_id))
         try:
             result = await self._run(sid, task_id, zone, context, turn)
@@ -209,11 +261,25 @@ class ConversationService:
             ) or zone
         logging.getLogger("calpilot").info(result.status.value)
         context.response = result
+        try:
+            await self._save(task_id, context)
+        except AuthorizationFailure:
+            async with self.sessions() as db:
+                saved = await db.get(Message, message_id)
+                return (
+                    AgentResponse.model_validate(saved.details["response"])
+                    if saved and saved.details.get("response")
+                    else response(
+                        "This turn no longer owns publication. Review its recovered result.",
+                        ConversationStatus.ERROR,
+                    )
+                )
         async with self.sessions() as db, db.begin():
-            message = await db.get(Message, message_id)
+            message = await require_turn(db, turn_lease.get())
             task = await db.get(Task, task_id)
             assert message is not None and task is not None
             message.details = {
+                **message.details,
                 "request_id": str(turn.request_id),
                 "processing": False,
                 "response": result.model_dump(mode="json"),
@@ -221,7 +287,10 @@ class ConversationService:
             assistant = await ConversationRepository(db).add_message(
                 sid, Role.ASSISTANT, result.text
             )
-            assistant.details = {"response": result.model_dump(mode="json")}
+            assistant.details = {
+                "response": result.model_dump(mode="json"),
+                "for_message": str(message_id),
+            }
             task.parameters = {"agent_state": context.model_dump(mode="json")}
             task.status = (
                 TaskStatus.BLOCKED
@@ -276,6 +345,95 @@ class ConversationService:
         self, sid: UUID, task_id: UUID, zone: str, context: ConversationContext, turn: UserTurn
     ) -> AgentResponse:
         tools = SchedulingTools(self.scheduling.for_session(sid))
+        if context.recovery_action_id:
+            async with self.sessions() as db:
+                resolved = await ActionRepository(db).get(
+                    context.recovery_action_id, sid, self.mode
+                )
+                if resolved is not None and resolved.state == ActionState.SUCCEEDED:
+                    context.latest_uid = resolved.external_booking_uid
+                    context.previous_uid = (resolved.result or {}).get("previous_uid")
+                    context.latest = None
+                    context.recovery_action_id = None
+        if normalized(turn.text) in {"recover", "reconcile"}:
+            async with self.sessions() as db:
+                action = await db.scalar(
+                    select(Action)
+                    .where(
+                        Action.session_id == sid,
+                        Action.mode == self.mode,
+                        Action.state.in_(
+                            [ActionState.UNKNOWN, ActionState.EXECUTING, ActionState.RECONCILING]
+                        ),
+                    )
+                    .order_by(Action.created_at)
+                    .limit(1)
+                )
+                identity = action.id if action else context.recovery_action_id
+            if identity is None:
+                return response("There is no unresolved operation to reconcile.")
+            reconciled = await self.recovery(sid).reconcile(identity)
+            if reconciled.booking:
+                context.latest = reconciled.booking
+                context.latest_uid = reconciled.booking.uid
+                context.previous_uid = reconciled.booking.previous_uid
+                context.recovery_action_id = None
+            return response(
+                "The requested provider state is verified."
+                if reconciled.state == ActionState.SUCCEEDED
+                else "No new mutation was sent. Review the authoritative recovery outcome.",
+                action_state=reconciled.state.value,
+                booking_status=reconciled.booking.status.value if reconciled.booking else None,
+                bookings=candidates([reconciled.booking]) if reconciled.booking else [],
+                recovery_info=RecoveryInfo(
+                    status=reconciled.outcome.value,
+                    causal_proof=reconciled.causal_proof,
+                    retryable_read=reconciled.outcome.value == "provider_unavailable",
+                    safe_next_actions=["list", "manual_review"],
+                ),
+            )
+        if context.pending:
+            async with self.sessions() as db, db.begin():
+                authoritative = await ActionRepository(db).get(
+                    context.pending.action_id, sid, self.mode
+                )
+                if authoritative is None:
+                    raise AuthorizationFailure()
+                if authoritative.state == ActionState.CONFIRMED:
+                    if await ActionRepository(db).transition(
+                        authoritative.id,
+                        sid,
+                        self.mode,
+                        ActionState.CONFIRMED,
+                        ActionState.SUPERSEDED,
+                    ):
+                        context.pending = None
+                        return response(
+                            "The interrupted approval was superseded. Obtain a fresh preview "
+                            "and approval before any write.",
+                            recovery_info=RecoveryInfo(
+                                status="fresh_approval_required", new_confirmation_required=True
+                            ),
+                        )
+                    await db.refresh(authoritative)
+                if authoritative.state in {
+                    ActionState.SUCCEEDED,
+                    ActionState.FAILED,
+                    ActionState.UNKNOWN,
+                    ActionState.EXECUTING,
+                    ActionState.RECONCILING,
+                }:
+                    context.pending = None
+                    context.latest = None
+                    context.latest_uid = (
+                        authoritative.external_booking_uid
+                        if authoritative.state == ActionState.SUCCEEDED
+                        else None
+                    )
+                    context.previous_uid = (authoritative.result or {}).get("previous_uid")
+                    context.recovery_action_id = authoritative.id
+                    context.intent = None
+                    return authoritative_response(authoritative)
         if rejects(turn.text) and context.pending is None:
             context.intent = None
             context.selected_uid = None
@@ -301,23 +459,39 @@ class ConversationService:
                 context.pending = None
                 context.intent = None
                 return response("The proposed operation was rejected. No booking was changed.")
-            if approves(turn.text, str(context.pending.action_id)):
-                if not await self._pending(sid, context, ActionState.CONFIRMED):
-                    return response("This approval is no longer valid.", ConversationStatus.ERROR)
-                graph = self._graph(sid, task_id, zone, tools)
-                config = {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8}
-                snapshot = await graph.aget_state(config)
-                # Durable action is authoritative; missing/stale checkpoint cannot execute.
-                if not snapshot.next or snapshot.values.get("context", {}).get("pending", {}).get(
-                    "action_id"
-                ) != str(context.pending.action_id):
-                    return response(
-                        (
-                            "The approval checkpoint could not be verified. Manual review is "
-                            "required; nothing was dispatched."
-                        ),
-                        ConversationStatus.ERROR,
+            graph = self._graph(sid, task_id, zone, tools)
+            config = {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8}
+            snapshot = await graph.aget_state(config) if context.graph_run else None
+            saved_pending = (
+                (snapshot.values.get("context", {}).get("pending") or {}) if snapshot else {}
+            )
+            if (
+                not snapshot
+                or not snapshot.next
+                or saved_pending.get("action_id") != str(context.pending.action_id)
+            ):
+                async with self.sessions() as db:
+                    action = await ActionRepository(db).get(
+                        context.pending.action_id, sid, self.mode
                     )
+                    assert action is not None
+                    restored_preview = preview(action, zone)
+                context.graph_run = thread_id(self.mode, sid) + ":restore:" + uuid4().hex
+                context.response = restored_preview
+                await self._save(task_id, context)
+                restored_graph = self._graph(sid, task_id, zone, tools, restore_pending=True)
+                await restored_graph.ainvoke(
+                    {"text": "", "context": context.model_dump(mode="json"), "extraction": {}},
+                    {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8},
+                )
+                logging.getLogger("calpilot").info("checkpoint_pending_action_restored")
+                return restored_preview
+            if approves(turn.text, str(context.pending.action_id)):
+                event = ApprovalEvent.user_text(turn, context.pending)
+                if not await ConfirmationService(self.sessions).confirm(
+                    context.pending, task_id, event
+                ):
+                    return response("This approval is no longer valid.", ConversationStatus.ERROR)
                 outcome = await graph.ainvoke(Command(resume={"approved": True}), config)
                 recovered = ConversationContext.model_validate(outcome["context"])
                 context.__dict__.update(recovered.__dict__)
@@ -370,6 +544,22 @@ class ConversationService:
                 "a date, duration and attendee for booking; I will ask before "
                 "every change."
             )
+        async with self.sessions() as db:
+            unresolved = await db.scalar(
+                select(Action)
+                .where(
+                    Action.session_id == sid,
+                    Action.mode == self.mode,
+                    Action.state.in_(
+                        [ActionState.UNKNOWN, ActionState.EXECUTING, ActionState.RECONCILING]
+                    ),
+                )
+                .order_by(Action.created_at)
+                .limit(1)
+            )
+            if unresolved is not None:
+                context.recovery_action_id = unresolved.id
+                return authoritative_response(unresolved)
         if context.pending:
             if extraction.intent == AgentIntent.MODIFY:
                 await self._pending(sid, context, ActionState.SUPERSEDED)
@@ -439,7 +629,15 @@ class ConversationService:
         assert context.response is not None
         return context.response
 
-    def _graph(self, sid: UUID, task_id: UUID, zone: str, tools: SchedulingTools) -> Any:
+    def _graph(
+        self,
+        sid: UUID,
+        task_id: UUID,
+        zone: str,
+        tools: SchedulingTools,
+        *,
+        restore_pending: bool = False,
+    ) -> Any:
         async def workflow(state: GraphState) -> dict[str, Any]:
             context = ConversationContext.model_validate(state["context"])
             try:
@@ -472,11 +670,16 @@ class ConversationService:
             result = await tools.services.mutations.execute(context.pending)
             tools.record("execute_authorized", 1)
             context.pending = None
+            context.recovery_action_id = (
+                result.action_id if result.state == ActionState.UNKNOWN else None
+            )
             if result.booking:
+                context.latest_uid = result.booking.uid
                 context.latest = result.booking
                 context.previous_uid = result.booking.previous_uid
             else:
                 context.latest = None
+                context.latest_uid = None
             context.booking_candidates = []
             context.slot_candidates = []
             context.selected_uid = None
@@ -495,14 +698,46 @@ class ConversationService:
                 if result.state == ActionState.UNKNOWN
                 else f"Operation {result.state.value.lower()}."
             )
+            guidance = {
+                "availability_conflict": (
+                    "This time slot is no longer available. Please choose a new "
+                    "time and review a new preview."
+                ),
+                "invalid_request": (
+                    "The booking or request changed. Review fresh facts and obtain a new approval."
+                ),
+                "unsupported_event_type": (
+                    "This event type is no longer supported. Choose a supported "
+                    "event and review a new preview."
+                ),
+            }
+            if result.state == ActionState.FAILED:
+                text = guidance.get(
+                    result.error_code or "",
+                    (
+                        "The request was not completed. Review current scheduling "
+                        "facts before a new approval."
+                    ),
+                )
             context.response = response(
                 text,
-                ConversationStatus.COMPLETED,
+                ConversationStatus.ERROR
+                if result.state in {ActionState.FAILED, ActionState.UNKNOWN}
+                else ConversationStatus.COMPLETED,
                 action_state=result.state.value,
                 booking_status=result.booking.status.value if result.booking else None,
                 event=event,
                 bookings=candidates([result.booking]) if result.booking else [],
                 error_code=result.error_code,
+                recovery_info=RecoveryInfo(
+                    status=result.state.value.lower(),
+                    new_confirmation_required=result.state == ActionState.FAILED,
+                    safe_next_actions=["review_fresh_facts", "prepare_new_preview"]
+                    if result.state == ActionState.FAILED
+                    else ["reconcile", "manual_review"]
+                    if result.state == ActionState.UNKNOWN
+                    else [],
+                ),
             )
             await self._save(task_id, context)
             return {"context": context.model_dump(mode="json")}
@@ -511,7 +746,7 @@ class ConversationService:
         graph.add_node("workflow", workflow)
         graph.add_node("await_approval", approval)
         graph.add_node("execute_authorized", execute)
-        graph.add_edge(START, "workflow")
+        graph.add_edge(START, "await_approval" if restore_pending else "workflow")
         graph.add_conditional_edges(
             "workflow", lambda s: "await_approval" if s["context"].get("pending") else END
         )
@@ -569,8 +804,21 @@ class ConversationService:
         selected = None
         if context.intent in {AgentIntent.CANCEL, AgentIntent.RESCHEDULE}:
             reference = p.reference or BookingReference()
+            if reference.pronoun and context.latest_uid:
+                context.latest = await tools.get_booking(context.latest_uid)
             if p.selection:
                 reference = reference.model_copy(update={"ordinal": p.selection})
+            refresh_candidates = bool(
+                reference.ordinal
+                and (
+                    not context.booking_candidates
+                    or not context.candidates_expire_at
+                    or datetime.fromisoformat(context.candidates_expire_at) <= self.clock()
+                )
+            )
+            if refresh_candidates:
+                reference = reference.model_copy(update={"ordinal": None})
+                p.selection = None
             if context.selected_uid:
                 selected = await tools.get_booking(context.selected_uid)
             else:
@@ -613,8 +861,10 @@ class ConversationService:
                         tool_results=tools.results,
                     )
                 partial = bool(tools.results and not tools.results[-1].complete)
-                if len(choices) > 1 or (
-                    partial and not reference.pronoun and not reference.ordinal
+                if (
+                    refresh_candidates
+                    or len(choices) > 1
+                    or (partial and not reference.pronoun and not reference.ordinal)
                 ):
                     context.booking_candidates = choices
                     context.candidate_kind = "booking"
@@ -695,6 +945,8 @@ class ConversationService:
                 ConversationStatus.CLARIFICATION,
             )
         chosen = None
+        if p.selection and context.candidate_kind == "slot" and not context.slot_candidates:
+            p.selection = None
         if p.selection and context.candidate_kind == "slot":
             if (
                 not context.candidates_expire_at
@@ -762,7 +1014,10 @@ class ConversationService:
     ) -> AgentResponse:
         tools.start("prepare_action")
         pending = await tools.services.mutations.prepare(
-            sid, request, idempotency_key="agent:" + str(context.graph_run).split(":")[-1]
+            sid,
+            request,
+            idempotency_key="agent:" + str(context.graph_run).split(":")[-1],
+            turn_owner=turn_lease.get(),
         )
         context.pending = pending
         async with self.sessions() as db:

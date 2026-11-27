@@ -8,7 +8,8 @@ mandatory. Final delivery requires a professional GitHub repository, setup and
 execution README, working chatbot and short demonstration video. Phase 0 is accepted. Phase 1 implements the backend/data foundation and is accepted with real
 infrastructure, image and persistence evidence. Phase 2 now supplies deterministic scheduling services and mock/live provider
 adapters and is accepted following the owner-approved live lifecycle and local checks. Phase 3 adds the conversational Agent and CLI; UI remains unimplemented. See
-[current status](phase3-report.md).
+[current status](phase4-report.md). Phase 4 supplies scoped recovery and read-only
+reconciliation; public chat/confirmation HTTP, frontend and SSE remain future work.
 
 ## Priorities
 

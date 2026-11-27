@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     redis_url: SecretStr = Field(default=SecretStr("redis://localhost:6379/0"), repr=False)
     default_timezone: str = "America/New_York"
     action_expiration_seconds: int = Field(default=600, ge=1, le=86400)
+    recovery_stale_seconds: int = Field(default=900, ge=600, le=86400)
     http_timeout_seconds: float = Field(default=15, gt=0, le=120, allow_inf_nan=False)
     readiness_timeout_seconds: float = Field(default=2, gt=0, le=15, allow_inf_nan=False)
     log_level: str = "INFO"

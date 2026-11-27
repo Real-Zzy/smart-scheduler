@@ -65,6 +65,11 @@ def display(result: AgentResponse, zone: str) -> None:
         print("Provider booking status: " + result.booking_status)
     if result.recovery:
         print(result.recovery)
+    if result.recovery_info:
+        print("Recovery status: " + result.recovery_info.status)
+        print("Safe next steps: " + ", ".join(result.recovery_info.safe_next_actions))
+        if result.recovery_info.new_confirmation_required:
+            print("A new explicit confirmation is required.")
 
 
 async def run(identity: UUID | None) -> None:

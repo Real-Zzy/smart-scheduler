@@ -58,6 +58,7 @@ class Resources:
             self.llm,
             self.checkpointer,
             self.settings.app_mode,
+            stale_seconds=self.settings.recovery_stale_seconds,
         )
 
     async def check_postgres(self) -> None:

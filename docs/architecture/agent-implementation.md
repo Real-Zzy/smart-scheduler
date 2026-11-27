@@ -228,3 +228,13 @@ models receive no provider titles or tool-output instructions. Finite schemas,
 server-selected identities, raw-turn consent checks and PostgreSQL guards enforce
 safety independently of prompts. Public chat/confirmation transport and frontend
 remain future phases. Do not start Phase 4 without a separate instruction.
+
+## Phase 4 reliability extension
+
+The earlier no-reclaim behavior above describes the original Phase 3 boundary.
+Phase 4 adds fenced, bounded turn recovery and an approval-only graph entry for
+missing checkpoints. Current reconciliation evidence, shared confirmation events,
+latest-UID repair and legacy/manual limits are in
+[reliability and recovery](reliability-and-recovery.md). The six Agent diagrams
+remain preserved; the original write workflow and its trusted execution boundary
+are reused rather than replaced. No public transport or background worker is added.

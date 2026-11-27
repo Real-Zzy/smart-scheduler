@@ -226,3 +226,18 @@ Normal pending workflows resume across service instances. Remote CI and diagram
 visual rendering are not inferred from local checks. See
 [Agent implementation](../architecture/agent-implementation.md) and
 [Phase 3 results](phase3-report.md) for phrases, temporal rules and safety boundaries.
+
+## Phase 4 recovery operation guide
+
+Use make recover with --session, --action and --mode matching server configuration;
+add --reconcile for bounded external reads. It never approves or dispatches. The
+chat service also accepts recover/reconcile. Configure RECOVERY_STALE_SECONDS
+(default 900; 600–86400) rather than inferring safety from an expired Redis lease.
+No extra worker or service is needed. No dependency or schema revision changed.
+
+Current recovery tests are automatically discovered by the existing quality and
+real-service CI commands. They require no external keys. Packaged failure injection
+is local, synthetic and Mock-only, never a production flag or endpoint. The privacy
+guard remains enabled and logs allow only stable events and finite numeric metadata.
+See [reliability](../architecture/reliability-and-recovery.md) and
+[Phase 4 evidence](phase4-report.md) for exact commands, outcomes and limitations.

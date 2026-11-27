@@ -5,14 +5,15 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phase 3 ACCEPTED.** Phases 0–2 remain accepted. After the owner
-restarted Docker Desktop, Engine responsiveness, the unchanged final image/source
-match and the complete packaged Mock CLI lifecycle passed. The final run covered
-missing information, actual slot selection, three independent approvals,
-replacement-UID cancellation and the conversation-wide tracing guard. All 174
-offline tests passed again; the prior 52 infrastructure tests and live OpenAI
-diagnostics remain historical evidence. The isolated acceptance containers were
-removed with persistent volumes retained. Phase 4 has not started.
+**Current status: Phases 0–4 ACCEPTED; Phase 5 NOT STARTED.** Phase 4 adds
+conservative read-only reconciliation, fenced interrupted-turn recovery, checkpoint
+restoration and shared explicit confirmation. All 180 offline tests and 77 isolated
+PostgreSQL/Redis integration tests passed. The final image matched 53 packaged
+source/configuration files and 65 locked runtime versions; its complete Mock CLI
+lifecycle and controlled uncertain-result recovery passed. Three independent
+approvals produced the final cancelled replacement booking. Test containers were
+removed with acceptance volumes retained. No paid model call or live scheduling
+mutation was executed during Phase 4.
 Phase 2 owner-run live scheduling evidence remains valid.
 The typed Cal.com adapter, deterministic scheduling services, session-isolated
 Redis mock scheduler and durable mutation boundary are implemented. Mock workflows
@@ -26,7 +27,7 @@ See the [Phase 2 report](docs/development/phase2-report.md) for actual checks,
 limits and the resolved live gate. Public chat and
 confirmation HTTP endpoints, frontend and SSE remain unimplemented. Phase 3
 adds a shared conversational service, OpenAI/mock understanding and a terminal CLI;
-see the [Phase 3 report](docs/development/phase3-report.md) for current acceptance. Remote CI and diagram visual rendering remain unverified.
+see the [Phase 3 report](docs/development/phase3-report.md) for historical acceptance. Remote CI and diagram visual rendering remain unverified.
 
 ## Architecture and approved stack
 
@@ -310,4 +311,26 @@ No real scheduling mutation was executed during Phase 3 implementation.
 
 [Agent implementation](docs/architecture/agent-implementation.md) documents actual
 graph topology, tool boundaries, temporal rules, mock phrases and recovery limits.
-Phase 4 has not started; no frontend, SSE or chat/confirmation HTTP endpoint is added.
+Phase 4 strengthens recovery; no frontend, SSE or chat/confirmation HTTP endpoint is added.
+
+## On-demand recovery
+
+Phase 4 adds read-only reconciliation, interrupted-turn recovery, restored approval
+checkpoints and shared trusted text/button confirmation. No background worker or
+public recovery endpoint exists. Creation without a durable verified response UID
+can remain UNKNOWN even if a matching booking exists. Cancellation and linked
+rescheduling may verify desired provider state without claiming causal proof.
+
+```sh
+APP_MODE=mock make recover ARGS='--mode mock --session SESSION_UUID --action ACTION_UUID --reconcile'
+```
+
+The command validates ownership and mode and never approves or dispatches a write.
+The shared conversation accepts recover or reconcile too. Unknown operations block
+new writes while permitting reads. RECOVERY_STALE_SECONDS defaults to 900 seconds;
+recovery uses durable tokens/fences, not elapsed time as proof that a worker stopped.
+Legacy unfenced turns and evidence without identity may require manual review.
+See [reliability architecture](docs/architecture/reliability-and-recovery.md) and
+[Phase 4 report](docs/development/phase4-report.md) for supported evidence and limits.
+Phase 5 has not started. No paid model call or live scheduling mutation is used in
+Phase 4 acceptance. The existing live diagnostic still requires separate approval.

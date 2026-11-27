@@ -19,3 +19,15 @@ Blind retries can duplicate bookings; treating a timeout as FAILED hides real ef
 ## Consequences
 
 Local idempotency cannot guarantee strict exactly-once external execution without corresponding external guarantees. Unresolved outcomes may need manual review; reconciliation must not fabricate proof or trigger automatic compensating mutations.
+
+## Phase 4 implementation evidence
+
+The existing five tables now hold versioned execution-intent, turn lease and
+reconciliation-token metadata. Shared row locks fence stale dispatch intent and
+conditional terminal updates fence stale results. Creation needs a durable verified
+response identity; superficially matching bookings remain UNKNOWN. Cancellation
+and linked rescheduling can establish desired state without causal proof. Read-only
+reconciliation never retries mutations. Old unfenced claims with no intent remain
+uncertain; only the new protocol's fenced non-dispatch can be marked FAILED.
+No schema rewrite, background worker or cross-system exactly-once guarantee was
+introduced. See [implemented recovery](../architecture/reliability-and-recovery.md).

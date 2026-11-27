@@ -6,6 +6,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.recovery import RecoveryInfo
 from app.schemas.scheduling import Booking, BookingFilter, PreparedOperation
 
 
@@ -117,6 +118,7 @@ class AgentResponse(Model):
     display_timezone: str | None = None
     error_code: str | None = None
     recovery: str | None = None
+    recovery_info: RecoveryInfo | None = None
     tool_results: list[ToolResult] = Field(default_factory=list)
 
 
@@ -125,6 +127,8 @@ class ConversationContext(Model):
     parameters: ExtractedParameters = Field(default_factory=ExtractedParameters)
     pending: PreparedOperation | None = None
     latest: Booking | None = None
+    latest_uid: str | None = None
+    recovery_action_id: UUID | None = None
     previous_uid: str | None = None
     booking_candidates: list[Booking] = Field(default_factory=list)
     slot_candidates: list[dict[str, str]] = Field(default_factory=list)

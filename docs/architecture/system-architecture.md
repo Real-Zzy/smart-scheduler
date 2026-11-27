@@ -130,6 +130,17 @@ the [Phase 3 report](../development/phase3-report.md).
 All sixteen diagrams below remain canonical target architecture; future UI
 features shown in them remain unimplemented; actual Agent scope is documented separately.
 
+## Phase 4 implementation boundary
+
+The existing state machine now has on-demand scoped reconciliation and stale-action
+recovery. Dispatch-intent and turn-publication fencing preserve PostgreSQL authority;
+no Redis lease or checkpoint grants consent. Missing approval checkpoints enter the
+existing approval gate with a new preview/confirmation. Five tables and frozen
+migration history remain unchanged; no worker service or autonomous replay exists.
+See [reliability and recovery](reliability-and-recovery.md) for actual evidence,
+transaction boundaries and remaining manual cases. The sixteen target diagrams
+below remain intact; public UI/transport features are not implemented by Phase 4.
+
 ## Diagram 1 — System Context
 
 ```mermaid

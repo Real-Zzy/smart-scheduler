@@ -10,7 +10,8 @@ owner-supplied, separately approved live lifecycle evidence. Phase 3 is implemen
 and accepted after final-image source matching, the packaged Mock CLI lifecycle,
 privacy verification and isolated cleanup. Read docs/development/phase3-report.md
 and docs/architecture/agent-implementation.md for actual checks and limitations.
-Do not start Phase 4 without a separate instruction.
+Phase 4 is accepted. Read docs/development/phase4-report.md
+and docs/architecture/reliability-and-recovery.md. Do not start Phase 5.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -125,3 +126,25 @@ blocked. Never equate offline test success with PostgreSQL/Redis integration suc
   model calls in this phase; CI/default checks mock external calls.
 - Phase 3 extends the existing root manifest/lockfile for LangChain/OpenAI. Frozen
   migration history and existing scheduling interfaces remain unchanged.
+
+## Phase 4 recovery boundaries
+
+- Reconciliation is read-only externally. Use scoped ActionRecoveryService; do not
+  call scheduling mutations or treat matching candidates as operation identity.
+- A validated dispatch receipt can identify creation. Cancelled state and verified
+  reschedule linkage may prove desired state without proving causality. Preserve
+  UNKNOWN when evidence is incomplete or providers are unavailable.
+- Protocol 2 dispatch intent must lock/check EXECUTING in its insertion transaction.
+  Only a fenced absence of intent proves non-dispatch. Legacy or existing intent
+  remains uncertain; elapsed time never proves an executor stopped.
+- Reconciliation finish requires the exact current claim token. No terminal result
+  may be overwritten by a stale reader. Read attempts have their own ledger kind.
+- Every conversation publication/preparation uses its durable turn token. Retired
+  workers cannot publish or prepare. Do not replay interrupted user turns.
+- Restore missing approval checkpoints through the existing approval-only graph
+  entry and official saver; redisplay the exact preview and require confirmation.
+- Text and future trusted button events use ConfirmationService and existing
+  PostgreSQL confirmation/claim primitives. No client boolean or model result is
+  consent. Future adapters must resolve the actual server session/preview.
+- Preserve the tracing guard, sanitized metadata, five existing tables and frozen
+  migration 0001. No dependency/schema change was needed for Phase 4.

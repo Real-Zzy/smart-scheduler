@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.logging import correlation_id
-from app.db.models import OperationAttempt
+from app.db.models import Action, OperationAttempt
 from app.domain.enums import ActionState, ActionType, Intent
 from app.domain.time import Clock, utc_now
 from app.integrations.cal.errors import (
@@ -25,6 +25,7 @@ from app.integrations.cal.errors import (
 from app.integrations.cal.provider import SchedulingProvider
 from app.repositories.actions import ActionRepository
 from app.repositories.conversations import ConversationRepository
+from app.runtime.fencing import TurnLease, require_turn
 from app.schemas.scheduling import (
     AvailabilityQuery,
     Booking,
@@ -92,7 +93,12 @@ class MutationExecutionService:
         return account_id, original, explicit_length
 
     async def prepare(
-        self, session_id: UUID, request: Request, *, idempotency_key: str | None = None
+        self,
+        session_id: UUID,
+        request: Request,
+        *,
+        idempotency_key: str | None = None,
+        turn_owner: TurnLease | None = None,
     ) -> PreparedOperation:
         if self.session_id is None or session_id != self.session_id:
             raise AuthorizationFailure()
@@ -101,6 +107,18 @@ class MutationExecutionService:
             owner = await ConversationRepository(db).get(session_id, self.provider.mode)
             if owner is None or owner.archived_at is not None:
                 raise AuthorizationFailure()
+            if idempotency_key:
+                saved = await db.scalar(
+                    select(Action).where(
+                        Action.session_id == session_id,
+                        Action.mode == self.provider.mode,
+                        Action.idempotency_key == idempotency_key,
+                    )
+                )
+                if saved is not None:
+                    if saved.payload["request"] != request.model_dump(mode="json"):
+                        raise InvalidRequest()
+                    return self._prepared(saved)
         account_id, original, _ = await self._validate(request)
         kind = (
             ActionType.BOOK
@@ -116,6 +134,23 @@ class MutationExecutionService:
             "original": original.model_dump(mode="json") if original else None,
         }
         async with self.sessions() as db, db.begin():
+            owner = await ConversationRepository(db).get(session_id, self.provider.mode)
+            if owner is None or owner.archived_at:
+                raise AuthorizationFailure()
+            await db.refresh(owner, with_for_update=True)
+            await require_turn(db, turn_owner)
+            if idempotency_key:
+                saved = await db.scalar(
+                    select(Action).where(
+                        Action.session_id == session_id,
+                        Action.mode == self.provider.mode,
+                        Action.idempotency_key == idempotency_key,
+                    )
+                )
+                if saved is not None:
+                    if saved.payload["request"] != request.model_dump(mode="json"):
+                        raise InvalidRequest()
+                    return self._prepared(saved)
             task = await ConversationRepository(db).create_task(session_id, Intent(kind.value), {})
             action = await ActionRepository(db).prepare(
                 task.id,
@@ -135,6 +170,17 @@ class MutationExecutionService:
                 expires_at=action.expires_at,
             )
 
+    @staticmethod
+    def _prepared(action: Action) -> PreparedOperation:
+        return PreparedOperation(
+            action_id=action.id,
+            session_id=action.session_id,
+            mode=action.mode,
+            kind=action.kind,
+            payload_hash=action.payload_hash,
+            expires_at=action.expires_at,
+        )
+
     async def execute(self, prepared: PreparedOperation) -> SchedulingOperationResult:
         if (
             prepared.mode != self.provider.mode
@@ -153,11 +199,16 @@ class MutationExecutionService:
                 or owner.archived_at is not None
                 or action.payload_hash != prepared.payload_hash
                 or action.kind != prepared.kind
+                or action.expires_at <= self.clock()
                 or not await repo.claim(
                     action.id, prepared.session_id, self.provider.mode, action.payload
                 )
             ):
                 raise AuthorizationFailure()
+            action.result = {
+                "execution_protocol": 2,
+                "execution_started_at": self.clock().isoformat(),
+            }
             payload = action.payload
         token = correlation_id.set(correlation_id.get() or uuid4().hex)
         try:
@@ -184,9 +235,23 @@ class MutationExecutionService:
             ):
                 raise InvalidRequest()
             async with self.sessions() as db, db.begin():
-                await ActionRepository(db).record_attempt(
+                # Row lock fences dispatch intent against stale recovery. Recovery
+                # that wins first makes this worker permanently ineligible to send.
+                active = await db.scalar(
+                    select(Action)
+                    .where(
+                        Action.id == prepared.action_id,
+                        Action.session_id == prepared.session_id,
+                        Action.mode == self.provider.mode,
+                    )
+                    .with_for_update()
+                )
+                if active is None or active.state != ActionState.EXECUTING:
+                    raise AuthorizationFailure()
+                attempt = await ActionRepository(db).record_attempt(
                     prepared.action_id, 1, correlation_id.get() or uuid4().hex
                 )
+                attempt.details = {"kind": "mutation", "dispatch_intent": True}
             dispatched = True
             if isinstance(request, CreateBookingRequest):
                 result = await self.provider.create_booking(
@@ -199,6 +264,33 @@ class MutationExecutionService:
                     request, explicit_length=explicit_length
                 )
             self._validate_result(request, result, account_id, current)
+            # A verified receipt survives failure of final outcome persistence. It
+            # supplies actual operation identity, unlike a similar-looking booking.
+            async with self.sessions() as db, db.begin():
+                receipt_attempt = await db.scalar(
+                    select(OperationAttempt).where(
+                        OperationAttempt.action_id == prepared.action_id,
+                        OperationAttempt.attempt_number == 1,
+                    )
+                )
+                assert receipt_attempt is not None
+                receipt_attempt.details = {
+                    **receipt_attempt.details,
+                    "verified_response": {
+                        k: v
+                        for k, v in result.model_dump(mode="json").items()
+                        if k
+                        in {
+                            "uid",
+                            "status",
+                            "start",
+                            "end",
+                            "event_type_id",
+                            "previous_uid",
+                            "replacement_uid",
+                        }
+                    },
+                }
         except UncertainMutation as error:
             return await self._finish(prepared, ActionState.UNKNOWN, None, error, dispatched)
         except (SchedulingError, ValueError, ValidationError) as error:
@@ -304,7 +396,7 @@ class MutationExecutionService:
                 )
             attempt.http_status = error.http_status if error else None
             attempt.error_code = error.code if error else None
-            attempt.details = details
+            attempt.details = {**attempt.details, **details, "kind": "mutation"}
         return SchedulingOperationResult(
             action_id=prepared.action_id,
             mode=self.provider.mode,
