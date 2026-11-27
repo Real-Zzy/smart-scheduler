@@ -31,8 +31,20 @@ class AgentIntent(StrEnum):
 
 
 class TemporalExpression(Model):
-    day: str | None = None  # ISO date, today/tomorrow/yesterday, weekday, this/next week.
-    time: str | None = None  # HH:MM, morning, afternoon, after HH:MM, HH:MM-HH:MM.
+    day: str | None = Field(
+        default=None,
+        description=(
+            "Keep relative user expressions (tomorrow, next friday) relative. ISO date "
+            "only when explicitly supplied."
+        ),
+    )
+    time: str | None = Field(
+        default=None,
+        description=(
+            "Hard requested clock/window: HH:MM, morning, afternoon, after HH:MM, HH:MM- "
+            "HH:MM. Unqualified windows are hard."
+        ),
+    )
     offset_minutes: int | None = Field(default=None, ge=-10080, le=10080)
     relative_to_booking: bool = False
     timezone: str | None = None
@@ -40,8 +52,14 @@ class TemporalExpression(Model):
 
 
 class BookingReference(Model):
-    text: str | None = None
-    attendee: str | None = None
+    text: str | None = Field(
+        default=None,
+        description="Literal title only; null for participant, pronoun or ordinal references.",
+    )
+    attendee: str | None = Field(
+        default=None,
+        description="Existing participant identifying cancellation or rescheduling target.",
+    )
     ordinal: int | None = Field(default=None, ge=1, le=100)
     pronoun: bool = False
     time: str | None = None
@@ -54,12 +72,39 @@ class BookingFieldValue(Model):
 
 
 class ExtractedParameters(Model):
-    guests: list[str] = Field(default_factory=list, max_length=10)
+    guest_change: Literal["unchanged", "replace", "add", "remove"] = Field(
+        default="unchanged",
+        description="Explicit guest change only; missing information stays unchanged.",
+    )
+    clear_fields: list[
+        Literal["attendee_name", "attendee_email", "duration", "temporal", "preferred_window"]
+    ] = Field(
+        default_factory=list,
+        max_length=5,
+        description="Explicitly removed fields only, never unknown or omitted information.",
+    )
+    guests: list[str] = Field(
+        default_factory=list,
+        max_length=10,
+        description=(
+            "Explicit additional guest email addresses only. Empty unless additional "
+            "guests were requested. Never names or the primary attendee email."
+        ),
+    )
     guests_unresolved: bool | None = None
     preferred_window: str | None = None
     chronological: bool = False
-    attendee_name: str | None = None
-    attendee_email: str | None = None
+    attendee_name: str | None = Field(
+        default=None,
+        description=(
+            "Primary booking attendee name, not an additional guest. Null means not "
+            "supplied or unchanged."
+        ),
+    )
+    attendee_email: str | None = Field(
+        default=None,
+        description="Primary email; pending primary-email replies belong here, never in guests.",
+    )
     statuses: list[BookingFilter] = Field(default_factory=list)
     candidate_count: int | None = Field(default=None, ge=1, le=10)
     duration: int | None = Field(default=None, ge=1, le=1440)

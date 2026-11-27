@@ -1,0 +1,38 @@
+{
+  "workflow-context-seeded-replacement": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-hard-window-and-flexible": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-context-email": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-context-seeded-replacement-corrected": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-list-and-daily-summary": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-plan-freed": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-context-email-final": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-guest-and-approval": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  },
+  "workflow-ambiguous-clock-final": {
+    "reported_semantic_score": false,
+    "reason": "Workflow acceptance uses response contracts and durable state audits. Raw observer semantic placeholders for unlabelled synthetic initial turns are not an applicable score."
+  }
+}

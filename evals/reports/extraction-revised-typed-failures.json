@@ -1,0 +1,502 @@
+{
+  "context-email": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "<redacted-nonexample-address>"
+          ],
+          "guests_unresolved": true,
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "context-pronoun": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "2026-11-28",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "context-replacement": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "2026-11-28",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "context-unknown-pronoun": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "time-am-pm": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "14:00",
+            "ambiguous": true
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "time-next-weekday": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "next Friday",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "time-hard-morning": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "preferred_window": "morning",
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "time-relative": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "reschedule",
+        "parameters": {
+          "attendee_name": "Alex",
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-reads": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {}
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-freed": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "unsupported",
+        "parameters": {
+          "guests": [
+            "<redacted-nonexample-address>",
+            "sarah@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "duration": 30
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "attendee_name": "Alex"
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "sarah@example.com"
+              ],
+              "guests_unresolved": false,
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-rejection": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "unsupported",
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "reference": {
+                "text": "<redacted>",
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "sarah@example.com"
+              ],
+              "guests_unresolved": false,
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-read-write": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "unsupported",
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "alex@example.com"
+              ],
+              "guests_unresolved": false,
+              "attendee_name": "Alex",
+              "attendee_email": "alex@example.com",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "13:00",
+                "timezone": "UTC"
+              }
+            }
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-clarify": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "<redacted-nonexample-address>",
+            "<redacted-nonexample-address>"
+          ],
+          "guests_unresolved": false,
+          "preferred_window": "afternoon",
+          "temporal": {
+            "day": "tomorrow"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "<redacted-nonexample-address>"
+              ],
+              "guests_unresolved": false,
+              "preferred_window": "afternoon",
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "<redacted-nonexample-address>"
+              ],
+              "guests_unresolved": false,
+              "preferred_window": "afternoon",
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-dependency-paraphrase": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "unsupported",
+        "parameters": {
+          "attendee_name": "Alex",
+          "temporal": {
+            "day": "tomorrow",
+            "time": "15:00",
+            "timezone": "UTC"
+          },
+          "reference": {
+            "attendee": "Alex"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "reschedule",
+            "parameters": {
+              "attendee_name": "Alex",
+              "temporal": {
+                "day": "tomorrow",
+                "time": "15:00",
+                "timezone": "UTC"
+              },
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "daily_summary",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            },
+            "depends_on": [
+              0
+            ]
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "plan-size": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "today"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "today"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Monday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Tuesday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Wednesday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Thursday"
+              }
+            }
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ],
+  "ranking-selection": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "preferred_window": "afternoon",
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ]
+}

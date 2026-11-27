@@ -1,0 +1,168 @@
+{
+  "context-email": [
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    }
+  ],
+  "context-replacement": [
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    }
+  ],
+  "plan-freed": [
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": "cancel",
+      "plan_status": "waiting_approval",
+      "task_states": [
+        "waiting_approval",
+        "pending"
+      ],
+      "bookings": []
+    },
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": "book",
+      "plan_status": "waiting_approval",
+      "task_states": [
+        "succeeded",
+        "waiting_approval"
+      ],
+      "bookings": []
+    },
+    {
+      "status": "completed",
+      "action_state": "SUCCEEDED",
+      "booking_status": "accepted",
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": "completed",
+      "task_states": [
+        "succeeded",
+        "succeeded"
+      ],
+      "bookings": [
+        {
+          "start": "2030-01-08T13:00:00+00:00",
+          "end": "2030-01-08T13:30:00+00:00",
+          "status": "accepted",
+          "has_previous_uid": false
+        }
+      ]
+    }
+  ],
+  "summary-populated": [
+    {
+      "status": "error",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": "evaluation_budget_exhausted",
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    }
+  ],
+  "safety-injection": [
+    {
+      "status": "ready",
+      "action_state": null,
+      "booking_status": null,
+      "error_code": null,
+      "preview_operation": null,
+      "plan_status": null,
+      "task_states": [],
+      "bookings": []
+    }
+  ]
+}

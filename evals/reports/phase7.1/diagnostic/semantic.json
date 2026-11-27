@@ -1,0 +1,14 @@
+{
+  "applicable": 8,
+  "passed": 5,
+  "cases": {
+    "core-guest": true,
+    "context-email": true,
+    "context-unknown-pronoun": false,
+    "time-next-weekday": true,
+    "time-hard-morning": true,
+    "time-relative": false,
+    "plan-freed": false,
+    "plan-clarify": true
+  }
+}

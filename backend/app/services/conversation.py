@@ -16,17 +16,19 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.agent.approval import approves, forbidden, normalized, rejects
 from app.agent.time import resolve
-from app.agent.tools import SchedulingTools, candidates, merge, resolve_entity
+from app.agent.tools import SchedulingTools, candidates, resolve_entity
+from app.agent.understanding import clarification, ground, merge_parameters
 from app.core.logging import correlation_id
 from app.db.models import Action, Message, Task
 from app.domain.enums import ActionState, ActionType, Intent, Mode, Role, TaskStatus
 from app.domain.time import Clock, timezone, utc_now
 from app.integrations.cal.errors import AuthorizationFailure, SchedulingError
-from app.integrations.llm.provider import LanguageError, LLMProvider
+from app.integrations.llm.provider import LanguageError, LLMProvider, reference_context
 from app.repositories.actions import ActionRepository
 from app.repositories.conversations import ConversationRepository
 from app.runtime.events import emit
 from app.runtime.fencing import TurnLease, require_turn, turn_lease
+from app.runtime.observability import Observability, Observation, observer
 from app.runtime.redis import thread_id
 from app.schemas.agent import (
     AgentIntent,
@@ -96,10 +98,12 @@ class ConversationService:
         work_start: int = 9,
         work_end: int = 17,
         slot_buffer: int = 15,
+        observability: Observability | None = None,
     ) -> None:
         self.sessions, self.scheduling, self.llm = sessions, scheduling, llm
         self.checkpointer, self.mode, self.clock = checkpointer, mode, clock
         self.stale_seconds = stale_seconds
+        self.observability = observability or Observability()
         self.max_plan_tasks, self.work_start, self.work_end, self.slot_buffer = (
             max_plan_tasks,
             work_start,
@@ -235,9 +239,22 @@ class ConversationService:
 
     async def turn(self, sid: UUID, turn: UserTurn) -> AgentResponse:
         # Graph state contains private user data too; environment-enabled tracing
-        # must not export it while full observability is outside this phase.
+        # must not export it. Explicit metadata spans never include graph state.
         with tracing_context(enabled=False):
-            return await self._turn(sid, turn)
+            observation = Observation(self.mode.value)
+            token = observer.set(observation.event)
+            status = "error"
+            try:
+                result = await self._turn(sid, turn)
+                status = result.status.value
+                return result
+            finally:
+                observer.reset(token)
+                spans = observation.finish(status)
+                emit("workflow_metrics", **spans[0]["metadata"])
+                delivered = await self.observability.deliver(spans)
+                if delivered:
+                    emit("trace_delivered", trace_reference=observation.id)
 
     async def _turn(self, sid: UUID, turn: UserTurn) -> AgentResponse:
         action_recovery = self.recovery(sid)
@@ -270,6 +287,9 @@ class ConversationService:
         context: ConversationContext,
     ) -> AgentResponse:
         token = correlation_id.set(str(turn.request_id))
+        reference_token = reference_context.set(
+            {"clock": self.clock().isoformat(), "timezone": zone}
+        )
         try:
             result = await self._run(sid, task_id, zone, context, turn)
         except (SchedulingError, LanguageError) as error:
@@ -293,6 +313,7 @@ class ConversationService:
                 error_code="conversation_unavailable",
             )
         finally:
+            reference_context.reset(reference_token)
             correlation_id.reset(token)
         if result.display_timezone is None:
             result.display_timezone = (
@@ -559,12 +580,17 @@ class ConversationService:
         if planned_extraction.get() is not None:
             extraction = planned_extraction.get()
             assert extraction is not None
+        elif (followup := clarification(context, turn.text)) is not None:
+            extraction = followup
         elif normalized(turn.text) == "resume" and context.intent:
             extraction = IntentExtractionResult(intent=AgentIntent.INFORMATION)
         else:
             emit("status_update", phase="interpretation_started")
-            extraction = await self.llm.interpret(
-                turn.text, context.intent.value if context.intent else None
+            extraction = ground(
+                await self.llm.interpret(
+                    turn.text, context.intent.value if context.intent else None
+                ),
+                turn.text,
             )
             emit("status_update", phase="interpretation_completed", intent=extraction.intent.value)
         logging.getLogger("calpilot").info("workflow_routed")
@@ -690,32 +716,27 @@ class ConversationService:
             context.intent = extraction.intent
         if context.intent is None:
             return response("There is no pending request to confirm or continue.")
-        previous = context.parameters.model_dump()
-        patch = extraction.parameters.model_dump()
-        if (
-            context.parameters.guests_unresolved
-            and extraction.parameters.attendee_email
-            and not extraction.parameters.guests
-        ):
-            patch["guests"] = [extraction.parameters.attendee_email]
-            patch["attendee_email"] = None
-            patch["guests_unresolved"] = False
+        base = context.parameters.model_copy(deep=True)
+        new_reference = extraction.parameters.reference
+        if new_reference is not None:
+            changes = new_reference.model_dump(exclude_defaults=True)
+            old_reference = base.reference.model_dump() if base.reference else {}
+            if changes and any(old_reference.get(k) != v for k, v in changes.items()):
+                base.reference = BookingReference()
+                context.selected_uid = None
+                # Keep the displayed, expiring candidate set for explicit ordinals.
         temporal = extraction.parameters.temporal
-        if temporal is not None:
-            old_time = previous.get("temporal") or {}
+        if temporal is not None and base.temporal:
             if temporal.offset_minutes is not None:
-                patch["temporal"] = temporal.model_dump()
-                previous["temporal"] = {"timezone": old_time.get("timezone")}
+                base.temporal = TemporalExpression(timezone=base.temporal.timezone)
             elif temporal.day is not None or temporal.time is not None:
-                old_time["offset_minutes"] = None
-                old_time["relative_to_booking"] = False
-                if temporal.time is None and not temporal.ambiguous:
-                    patch["temporal"]["ambiguous"] = old_time.get("ambiguous", False)
-                previous["temporal"] = old_time
+                base.temporal.offset_minutes = None
+                base.temporal.relative_to_booking = False
+                if temporal.time is not None:
+                    base.temporal.ambiguous = temporal.ambiguous
         if "different attendee" in turn.text.lower():
-            previous["attendee_name"] = None
-            previous["attendee_email"] = None
-        context.parameters = ExtractedParameters.model_validate(merge(previous, patch))
+            base.attendee_name, base.attendee_email = None, None
+        context.parameters = merge_parameters(base, extraction.parameters)
         if extraction.parameters.temporal is not None:
             context.slot_candidates = []
         scope = execution_task.get()

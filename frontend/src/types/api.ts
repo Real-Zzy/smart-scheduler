@@ -105,6 +105,12 @@ export interface StreamEvent {
     intent?: string;
     name?: string;
     duration_ms?: number;
+    input_tokens?: number;
+    output_tokens?: number;
+    total_tokens?: number;
+    task_count?: number;
+    status?: string;
+    trace_reference?: string;
     message?: string;
     code?: string;
   };

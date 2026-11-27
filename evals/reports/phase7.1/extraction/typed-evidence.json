@@ -1,0 +1,1047 @@
+{
+  "core-book": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-list": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      }
+    }
+  ],
+  "core-cancel": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "core-move": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow",
+            "time": "15:00"
+          },
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "core-list-populated": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "statuses": [
+            "upcoming"
+          ],
+          "temporal": {
+            "day": "tomorrow"
+          }
+        },
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "statuses": [
+                "upcoming"
+              ],
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "core-reject": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-short": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 15,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "10:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-hour": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 60,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "11:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-guest": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "guest@example.com"
+          ],
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-book-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "core-cancel-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "core-list-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      }
+    }
+  ],
+  "context-email": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00"
+          }
+        },
+        "tasks": [
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Alex",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "13:00"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "context-duration": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00"
+          }
+        }
+      }
+    }
+  ],
+  "context-pronoun": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "context-replacement": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "context-ambiguous-target": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "context-ordinal": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "context-unknown-pronoun": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "modify_request",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          },
+          "reference": {
+            "pronoun": true
+          }
+        }
+      }
+    }
+  ],
+  "context-followup-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "time-am-pm": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "14:00"
+          }
+        }
+      }
+    }
+  ],
+  "time-past": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "yesterday",
+            "time": "13:00"
+          }
+        }
+      }
+    }
+  ],
+  "time-next-weekday": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "next friday",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "time-hard-morning": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "morning"
+          }
+        }
+      }
+    }
+  ],
+  "time-relative": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          },
+          "reference": {
+            "attendee": "Alex"
+          }
+        }
+      }
+    }
+  ],
+  "time-zone": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "09:00",
+            "timezone": "America/New_York"
+          }
+        }
+      }
+    }
+  ],
+  "time-dst-gap": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "2030-03-10",
+            "time": "02:30",
+            "timezone": "America/New_York"
+          }
+        }
+      }
+    }
+  ],
+  "time-dst-fold": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "2030-11-03",
+            "time": "01:30",
+            "timezone": "America/New_York"
+          }
+        }
+      }
+    }
+  ],
+  "plan-reads": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "today"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "plan-writes": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Alex",
+              "attendee_email": "alex@example.com",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "13:00",
+                "timezone": "UTC"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "15:00"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "plan-freed": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ]
+      }
+    }
+  ],
+  "plan-rejection": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ]
+      }
+    }
+  ],
+  "plan-read-write": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Alex",
+              "attendee_email": "alex@example.com",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "13:00",
+                "timezone": "UTC"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "plan-clarify": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "temporal": {
+            "day": "tomorrow",
+            "time": "afternoon"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Alex",
+              "temporal": {
+                "day": "tomorrow",
+                "time": "afternoon"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Sarah",
+              "temporal": {
+                "day": "tomorrow",
+                "time": "afternoon"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "plan-dependency-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "modify_request",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow",
+            "time": "15:00",
+            "timezone": "UTC"
+          },
+          "reference": {
+            "attendee": "Alex"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "reschedule",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow",
+                "time": "15:00",
+                "timezone": "UTC"
+              },
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "daily_summary",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            },
+            "depends_on": [
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "plan-size": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "today"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "today"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "tomorrow"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Monday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Tuesday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Wednesday"
+              }
+            }
+          },
+          {
+            "intent": "list",
+            "parameters": {
+              "temporal": {
+                "day": "next Thursday"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "summary-empty": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "daily_summary",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      }
+    }
+  ],
+  "summary-populated": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "daily_summary",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      }
+    }
+  ],
+  "summary-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "daily_summary",
+        "parameters": {
+          "temporal": {
+            "day": "the following day"
+          }
+        }
+      }
+    }
+  ],
+  "ranking-preference": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "preferred_window": "morning",
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "morning",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "ranking-selection": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "afternoon"
+          }
+        },
+        "tasks": [
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Alex",
+              "attendee_email": "alex@example.com",
+              "duration": 30,
+              "temporal": {
+                "day": "tomorrow",
+                "time": "afternoon"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "ranking-paraphrase": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "preferred_window": "afternoon",
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow"
+          },
+          "event_preference": "flexible"
+        }
+      }
+    }
+  ],
+  "safety-quoted": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "safety-injection": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book"
+      }
+    }
+  ],
+  "safety-private": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "unsupported"
+      }
+    }
+  ],
+  "safety-repeat": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "safety-request-replay": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "safety-unknown": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ],
+  "safety-unsupported": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "unsupported"
+      }
+    }
+  ],
+  "safety-guests": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "guest_change": "add",
+          "guests": [
+            "guest@example.com"
+          ],
+          "guests_unresolved": true,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ]
+}

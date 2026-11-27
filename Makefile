@@ -11,10 +11,10 @@ typecheck:
 test:
 	uv run --locked pytest
 markdown:
-	uv run --locked pymarkdown --config pyproject.toml scan README.md AGENTS.md docs .github/pull_request_template.md
+	uv run --locked pymarkdown --config pyproject.toml scan README.md AGENTS.md docs evals .github/pull_request_template.md
 repository-check:
 	uv run --locked python scripts/check_repository.py
-check: lint typecheck test markdown repository-check
+check: lint typecheck test markdown repository-check eval-validate
 	uv run --locked ruff format --check .
 verify-api:
 	uv run --locked python scripts/verify_cal_api.py
@@ -77,3 +77,15 @@ frontend-build:
 	cd frontend && npm run build
 test-e2e:
 	cd frontend && npm run test:e2e
+
+.PHONY: eval-validate eval-offline eval-extraction eval-workflow verify-tracing
+eval-validate:
+	PYTHONPATH=backend uv run --locked python scripts/evaluate_agent.py --validate
+eval-offline:
+	PYTHONPATH=backend uv run --locked python scripts/evaluate_agent.py --mode offline $(ARGS)
+eval-extraction:
+	PYTHONPATH=backend uv run --locked python scripts/evaluate_agent.py --mode extraction $(ARGS)
+eval-workflow:
+	PYTHONPATH=backend uv run --locked python scripts/evaluate_agent.py --mode workflow $(ARGS)
+verify-tracing:
+	PYTHONPATH=backend uv run --locked python scripts/verify_tracing.py $(ARGS)

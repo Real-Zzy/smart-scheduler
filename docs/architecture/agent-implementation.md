@@ -255,3 +255,41 @@ mutation approvals, deterministic daily summaries, explainable provider-slot ran
 and primary-attendee/additional-guest contracts. No new Agent, service container or
 schema migration is introduced. See [advanced features](advanced-agent-features.md)
 and [Phase 6 results](../development/phase6-report.md) for verified scope and limits.
+
+## Phase 7 evaluation and sanitized observability
+
+The existing services now support isolated synthetic evaluation and bounded explicit
+metadata spans while automatic private tracing stays disabled. No product hybrid
+mode, schema or scheduling authorization change is introduced. See
+[evaluation and observability](evaluation-and-observability.md) and
+[Phase 7 report](../development/phase7-report.md) for actual results, model-quality
+shortfalls and pending owner-controlled verification. Phase 8 is not started.
+
+## Phase 7.1 language and context contracts
+
+The shared ConversationService and bounded plan coordinator now ground typed proposals
+in actual user input before merging. Explicit current user fields override existing
+validated task fields; omitted/default model values preserve them. Provider-verified
+booking identity remains authoritative, and a changed target clears the pinned UID
+before a fresh lookup. Displayed candidates retain their original expiration and
+identity checks for explicit ordinal selection. Rescheduling still tracks only the
+latest verified replacement UID.
+
+Primary attendee fields describe the new booking participant. Additional guests need
+an explicit user guest clause and validated email addresses. guest_change distinguishes
+unchanged/add/remove/replace; clear_fields expresses bounded explicit removal rather
+than treating omitted values as removal. Changes to a pending action supersede its
+immutable preview and require fresh approval. Pending bare-email, numeric-duration,
+validated-timezone and exact-candidate replies use narrow deterministic clarification;
+new intents, read interruptions and multi-field text still use typed interpretation.
+
+Relative days remain expressions for the trusted Python clock/timezone resolver.
+Unqualified morning/afternoon windows remain hard constraints; explicit flexibility
+can supply preferences. A user clock such as "at 2" requires AM/PM clarification even
+when the model supplies 14:00 without ambiguity. Literal title filters are separate
+from participant, ordinal and pronoun references. These are conservative bounded
+checks, not a replacement natural-language parser or a consent mechanism.
+
+Raw-model extraction metrics stay independent of these application safeguards.
+The [Phase 7.1 report](../development/phase7.1-report.md) separates the frozen model
+snapshot from the later application-only clock guard and its focused verification.

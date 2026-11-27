@@ -1,0 +1,28 @@
+{
+  "context-email": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": "book",
+      "typed": {
+        "intent": "provide_information",
+        "parameters": {
+          "attendee_email": "alex@example.com"
+        }
+      }
+    }
+  ]
+}

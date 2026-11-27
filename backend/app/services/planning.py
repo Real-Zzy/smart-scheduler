@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.approval import forbidden, normalized
-from app.agent.tools import merge
+from app.agent.understanding import ground, merge_parameters
 from app.db.models import Message, Task
 from app.domain.enums import ActionState, Intent, TaskStatus
 from app.integrations.cal.errors import AuthorizationFailure, SchedulingError
@@ -130,7 +130,7 @@ class PlanCoordinator:
         ):
             return await self.invoke(sid, root, zone, ctx, turn)
         emit("status_update", phase="interpretation_started")
-        extraction = await self.s.llm.interpret(turn.text, None)
+        extraction = ground(await self.s.llm.interpret(turn.text, None), turn.text)
         emit("status_update", phase="interpretation_completed", intent=extraction.intent.value)
         if not extraction.tasks and not extraction.multiple_operations:
             return await self.invoke(sid, root, zone, ctx, turn, extraction)
@@ -311,11 +311,12 @@ class PlanCoordinator:
                         )
                     ),
                 )
-            parsed = await self.s.llm.interpret(turn.text[target.end() :], item.intent.value)
+            parsed = ground(
+                await self.s.llm.interpret(turn.text[target.end() :], item.intent.value),
+                turn.text[target.end() :],
+            )
             if item.task_id != ctx.plan.active_task_id:
-                item.parameters = ExtractedParameters.model_validate(
-                    merge(item.parameters.model_dump(), parsed.parameters.model_dump())
-                )
+                item.parameters = merge_parameters(item.parameters, parsed.parameters)
                 return await self.attach(
                     root,
                     ctx,
@@ -355,10 +356,10 @@ class PlanCoordinator:
                 ctx.intent = active.intent
                 ctx.parameters = active.parameters.model_copy(deep=True)
             if active.intent in READS and active.status == "waiting_information":
-                followup = await self.s.llm.interpret(turn.text, active.intent.value)
-                active.parameters = ExtractedParameters.model_validate(
-                    merge(active.parameters.model_dump(), followup.parameters.model_dump())
+                followup = ground(
+                    await self.s.llm.interpret(turn.text, active.intent.value), turn.text
                 )
+                active.parameters = merge_parameters(active.parameters, followup.parameters)
                 target_extraction = IntentExtractionResult(
                     intent=active.intent, parameters=active.parameters
                 )

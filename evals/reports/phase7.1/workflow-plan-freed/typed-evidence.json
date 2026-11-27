@@ -1,0 +1,39 @@
+{
+  "plan-freed": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "attendee": "Alex"
+          }
+        },
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ],
+        "target_task": 1
+      }
+    }
+  ]
+}

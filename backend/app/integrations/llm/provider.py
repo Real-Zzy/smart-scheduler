@@ -1,8 +1,13 @@
 """Typed understanding boundary; models cannot return authoritative identities."""
 
+from contextvars import ContextVar
 from typing import Protocol
 
 from app.schemas.agent import IntentExtractionResult
+
+reference_context: ContextVar[dict[str, str] | None] = ContextVar(
+    "interpretation_reference", default=None
+)
 
 
 class LanguageError(Exception):

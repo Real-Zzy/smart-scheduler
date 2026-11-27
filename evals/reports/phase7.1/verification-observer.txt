@@ -1,0 +1,78 @@
+"""Bounded Phase 7.1 verification observer; never changes strict scoring."""
+import asyncio,hashlib,json,os,sys
+from pathlib import Path
+from datetime import UTC,datetime
+from app.evaluation import runner
+from app.evaluation.harness import MeasuredLanguage
+from app.evaluation.semantic import equivalent
+from app.services.conversation import ConversationService
+root=Path('evals/artifacts/phase7.1');root.mkdir(exist_ok=True)
+args=runner.parser().parse_args()
+group=os.environ['CALPILOT_EVAL_ALLOCATION']
+limits={'diagnostic':10,'workflow':30,'extraction':50,'reserve':10}
+assert group in limits and args.allow_paid and args.max_requests<=limits[group]
+assert not (args.output/'results.json').exists()
+ledger=root/'attempts.jsonl'
+active_case='unselected';observed={};semantics={};responses={}
+old_interpret=MeasuredLanguage.interpret
+async def interpret(self,text,active):
+ global active_case
+ active_case=self.case.id
+ result=await old_interpret(self,text,active)
+ # Inputs and outputs are synthetic typed contracts, never raw SDK messages.
+ data=result.model_dump(mode='json',exclude_defaults=True)
+ def scrub(v,k=''):
+  if isinstance(v,dict):return {a:scrub(b,a) for a,b in v.items() if a not in {'description','reason','fields'}}
+  if isinstance(v,list):return [scrub(a,k) for a in v]
+  if isinstance(v,str) and k in {'attendee_email','guests'} and not v.endswith('@example.com'):return '<redacted>'
+  if isinstance(v,str) and k in {'attendee_name','attendee','text','event_preference'} and v.casefold() not in text.casefold():return '<redacted-nonliteral>'
+  if isinstance(v,str) and len(v)>128:return '<redacted-overlong>'
+  return v
+ observed.setdefault(self.case.id,[]).append({'active_intent':active,'typed':scrub(data)})
+ if text==self.case.turns[0].text:semantics[self.case.id]=equivalent(self.case,result)
+ return result
+MeasuredLanguage.interpret=interpret
+old_turn=ConversationService.turn
+async def turn(self,sid,incoming):
+ r=await old_turn(self,sid,incoming)
+ responses.setdefault(str(sid),[]).append({'status':r.status.value,'action_state':r.action_state,'booking_status':r.booking_status,'preview':r.preview,'daily_summary':r.daily_summary.model_dump(mode='json') if r.daily_summary else None,'slots':[s.model_dump(mode='json') for s in r.slots],'bookings':[{'start':b.booking.start.isoformat(),'end':b.booking.end.isoformat(),'status':b.booking.status.value,'previous_uid_present':bool(b.booking.previous_uid),'guests':b.booking.guests} for b in r.bookings]})
+ return r
+ConversationService.turn=turn
+old_model=runner.model
+def model():
+ p=old_model();assert p.model=='gpt-5.4-mini'
+ hooks=p.http.event_hooks
+ async def count(request):
+  rows=[json.loads(x) for x in ledger.read_text().splitlines()] if ledger.exists() else []
+  assert len(rows)<100 and sum(x['allocation']==group for x in rows)<limits[group]
+  case_caps={'context-email':5,'context-seeded-replacement':8,'plan-freed':5,'list-and-daily-summary':4,'hard-window-and-flexible':4,'guest-and-approval':4}
+  cap=case_caps[active_case] if group=='workflow' else args.max_requests
+  assert sum(x['case']==active_case and x['allocation']==group for x in rows)<cap
+  for h in hooks.get('request',[]):await h(request)
+  entry={'attempt':len(rows)+1,'allocation':group,'case':active_case,'timestamp':datetime.now(UTC).isoformat(),'model':p.model}
+  with ledger.open('a') as f:f.write(json.dumps(entry)+'\n');f.flush();os.fsync(f.fileno())
+ class Hooks(dict):
+  def __setitem__(self,k,v):
+   if k=='request':hooks[k]=v;return super().__setitem__(k,[count])
+   super().__setitem__(k,v)
+ p.http._event_hooks=Hooks(p.http.event_hooks)
+ return p
+runner.model=model
+paths=list(Path('backend/app').rglob('*.py'))+[Path('evals/datasets/scheduling-v1.jsonl')]
+manifest={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+metadata={'files':manifest,'source':runner.source(),'instrument_sha256':hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+args.output.mkdir(parents=True,exist_ok=True)
+(args.output/'identity-before.json').write_text(json.dumps(metadata,indent=2)+'\n')
+code=asyncio.run(runner.run(args))
+r=json.loads((args.output/'results.json').read_text())
+(args.output/'typed-evidence.json').write_text(json.dumps(observed,indent=2)+'\n')
+(args.output/'semantic.json').write_text(json.dumps({'applicable':len(semantics),'passed':sum(semantics.values()),'cases':semantics},indent=2)+'\n')
+# Drop every provider/session/action identity from local synthetic response diagnostics.
+def noids(v):
+ if isinstance(v,dict):return {k:noids(x) for k,x in v.items() if k not in {'uid','booking_uid','action_id','session_id','host_ids','previous_uid','replacement_uid','account_id','upcoming'}}
+ if isinstance(v,(tuple,list)):return [noids(x) for x in v]
+ return v
+(args.output/'responses.json').write_text(json.dumps(noids(list(responses.values())),indent=2)+'\n')
+assert all(hashlib.sha256(Path(p).read_bytes()).hexdigest()==h for p,h in manifest.items())
+print(json.dumps({'frozen_source':True,'allocation':group,'cumulative_http_attempts':len(ledger.read_text().splitlines()) if ledger.exists() else 0}))
+sys.exit(code)

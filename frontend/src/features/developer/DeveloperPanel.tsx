@@ -12,6 +12,25 @@ export function DeveloperPanel({ events }: { events: StreamEvent[] }) {
             <li key={e.event_id}>
               <code>{e.type}</code>
               <span>{e.data.name ?? e.data.phase ?? e.data.intent ?? ""}</span>
+              {(e.data.status ?? e.data.response?.action_state) && (
+                <span>{e.data.status ?? e.data.response?.action_state}</span>
+              )}
+              {e.data.response?.recovery_info && (
+                <span>Recovery: {e.data.response.recovery_info.status}</span>
+              )}
+              {e.data.task_count !== undefined && (
+                <span>{e.data.task_count} tasks</span>
+              )}
+              {e.data.input_tokens !== undefined && (
+                <span>{e.data.input_tokens} input tokens</span>
+              )}
+              {e.data.output_tokens !== undefined && (
+                <span>{e.data.output_tokens} output tokens</span>
+              )}
+              {e.data.trace_reference &&
+                /^[0-9a-f-]{36}$/.test(e.data.trace_reference) && (
+                  <span>Sanitized trace {e.data.trace_reference}</span>
+                )}
               {e.data.duration_ms !== undefined && (
                 <span>{e.data.duration_ms.toFixed(1)} ms</span>
               )}

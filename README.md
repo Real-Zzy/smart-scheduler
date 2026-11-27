@@ -5,7 +5,7 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phases 0–6 ACCEPTED.** Phase 4 adds
+**Current status: Phases 0–6 ACCEPTED; Phase 7.1 core model workflows pass; delivery remains conditional.** Phase 4 adds
 conservative read-only reconciliation, fenced interrupted-turn recovery, checkpoint
 restoration and shared explicit confirmation. All 180 offline tests and 77 isolated
 PostgreSQL/Redis integration tests passed. The final image matched 53 packaged
@@ -391,6 +391,45 @@ Select an actual recommended slot, then approve its exact preview. A plan never
 approves future writes, retries UNKNOWN or assumes cancellation guarantees availability.
 Briefing gaps describe known booking records, not guaranteed external free/busy.
 Additional guests use the documented guests email list, with no guest-availability
-claim. New live extraction and guest lifecycle verification remain untested; no paid
-diagnostic or live mutation is part of default checks. See [advanced architecture](docs/architecture/advanced-agent-features.md)
-and [Phase 6 report](docs/development/phase6-report.md). Phase 7 has not started.
+claim. Expanded live extraction has synthetic compatibility and evaluation evidence; live
+guest lifecycle verification remains NOT_TESTED. No paid diagnostic or live mutation
+is part of default checks. See [advanced architecture](docs/architecture/advanced-agent-features.md)
+and [Phase 6 report](docs/development/phase6-report.md). Phase 7 engineering and Phase 7.1 reliability remediation are implemented.
+
+## Evaluation and observability
+
+Phase 7.1 fixes primary-attendee context retention, explicit guest updates, relative
+calendar grounding, hard-window preservation and verified booking references. All six
+targeted real-model Mock workflows pass. The new frozen extraction run records
+47/50 intent, 37/39 required root parameters, 8/8 decomposition and dependencies,
+6/8 planned-task parameters, and 44/50 strict complete cases. Intent remains below
+the 95% target; delivery readiness is conditional on owner review. A subsequent
+application-only guard requires clarification for an unqualified clock such as
+"at 2"; the full extraction report retains its original source identity and score.
+See the [Phase 7.1 report](docs/development/phase7.1-report.md).
+
+The following table preserves the earlier Phase 7 evidence.
+
+Phase 7 provides a fifty-case synthetic dataset, deterministic workflow evaluation,
+bounded opt-in real-model evaluation, sanitized JSON/Markdown evidence and optional
+allowlisted LangSmith spans. Automatic private conversation tracing remains disabled.
+
+| Evidence | Observed result |
+| --- | --- |
+| Historical offline synthetic workflows | 50/50 passed; zero unauthorized or duplicate mutations |
+| Initial → revised literal model intent | 43/50 → 46/50 (86% → 92%) |
+| Initial → revised applicable root parameters | 30/39 → 30/39 (76.92%) |
+| Initial → revised decomposition/dependencies | 5/8 → 7/8; 7/8 → 7/8 |
+| Revised planned-task parameters | 3/8; historical value unavailable |
+| Revised complete extraction cases | 34/50; added check prevents direct baseline comparison |
+| New focused workflows | One strict PASS, three FAIL, one budget BLOCKED; zero unauthorized/duplicate mutations |
+
+The earlier Phase 7 frozen verification used exactly sixty newly authorized model attempts,
+in addition to the earlier implementation-stage allowance. Quality targets remain
+unmet. The dependent cancel/book workflow completed with independent approvals, but
+its literal outer intent kept a strict FAIL. Full delivery readiness is not claimed.
+The complete comparison explains evaluator limitations without replacing the strict
+scores. LangSmith connectivity and remote CI remain unverified. See
+[evaluation guide](evals/README.md),
+[comparison and failures](evals/reports/model-quality-comparison.md) and
+[Phase 7 report](docs/development/phase7-report.md). Phase 8 has not started.

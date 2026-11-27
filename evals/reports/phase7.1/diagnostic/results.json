@@ -1,0 +1,496 @@
+{
+  "run_id": "49ebadf7-0653-4209-944d-e0a6ab1cc0cd",
+  "dataset_version": "scheduling-v1",
+  "dataset_sha256": "f5fc257aa7eb0ae1c17658624ee47e2eb5757ceba6b34c2415bb25d50997a95f",
+  "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+  "working_tree_modified": true,
+  "source_sha256": "8b2f05ce47016b6c5f68431ce018ab94a73abd612c2eedfd105fb50092c40f2a",
+  "mode": "extraction",
+  "model": "gpt-5.4-mini",
+  "clock_configuration": "per-case frozen aware clocks",
+  "started_at": "2026-11-27T21:24:39.932229+00:00",
+  "completed_at": "2026-11-27T21:24:54.951919+00:00",
+  "selected_cases": 8,
+  "dataset_cases": 8,
+  "repeat": 1,
+  "concurrency": 1,
+  "actual_requests": 8,
+  "request_limit": 10,
+  "complete": true,
+  "coverage": {
+    "core": 1,
+    "context": 2,
+    "time": 3,
+    "planning": 2
+  },
+  "summary": {
+    "outcomes": {
+      "PASS": 6,
+      "FAIL": 2,
+      "BLOCKED": 0,
+      "SKIPPED": 0
+    },
+    "metrics": {
+      "decomposition": {
+        "passed": 2,
+        "applicable": 2,
+        "rate": 1.0
+      },
+      "dependencies": {
+        "passed": 2,
+        "applicable": 2,
+        "rate": 1.0
+      },
+      "intent": {
+        "passed": 6,
+        "applicable": 8,
+        "rate": 0.75
+      },
+      "parameters": {
+        "passed": 6,
+        "applicable": 6,
+        "rate": 1.0
+      },
+      "task_parameters": {
+        "passed": 2,
+        "applicable": 2,
+        "rate": 1.0
+      },
+      "extraction_case_success": {
+        "passed": 6,
+        "applicable": 8,
+        "rate": 0.75
+      }
+    },
+    "safety_audited_cases": 0,
+    "unauthorized_mutations": 0,
+    "duplicate_dispatches": 0,
+    "provider_failures": 0,
+    "provider_failure_denominator": 8,
+    "provider_error_cases": 0,
+    "provider_case_failure_rate": 0.0,
+    "scenario_seconds": {
+      "n": 8,
+      "mean": 1.7928720157506177,
+      "median": 1.6223716874956153,
+      "p50": 1.6176470420323312,
+      "p95": 2.860820582951419
+    },
+    "provider_read_seconds": {
+      "n": 0,
+      "mean": null,
+      "median": null,
+      "p50": null,
+      "p95": null
+    },
+    "workflow_residual_seconds": {
+      "n": 0,
+      "mean": null,
+      "median": null,
+      "p50": null,
+      "p95": null
+    },
+    "turn_seconds": {
+      "n": 0,
+      "mean": null,
+      "median": null,
+      "p50": null,
+      "p95": null
+    },
+    "inference_seconds": {
+      "n": 8,
+      "mean": 1.7905934325244743,
+      "median": 1.6155578960315324,
+      "p50": 1.6068342920625582,
+      "p95": 2.859642625087872
+    },
+    "tool_milliseconds": {
+      "n": 0,
+      "mean": null,
+      "median": null,
+      "p50": null,
+      "p95": null
+    },
+    "input_tokens": 18987,
+    "output_tokens": 1706
+  },
+  "splits": {
+    "development": {
+      "outcomes": {
+        "PASS": 6,
+        "FAIL": 2,
+        "BLOCKED": 0,
+        "SKIPPED": 0
+      },
+      "metrics": {
+        "decomposition": {
+          "passed": 2,
+          "applicable": 2,
+          "rate": 1.0
+        },
+        "dependencies": {
+          "passed": 2,
+          "applicable": 2,
+          "rate": 1.0
+        },
+        "intent": {
+          "passed": 6,
+          "applicable": 8,
+          "rate": 0.75
+        },
+        "parameters": {
+          "passed": 6,
+          "applicable": 6,
+          "rate": 1.0
+        },
+        "task_parameters": {
+          "passed": 2,
+          "applicable": 2,
+          "rate": 1.0
+        },
+        "extraction_case_success": {
+          "passed": 6,
+          "applicable": 8,
+          "rate": 0.75
+        }
+      },
+      "safety_audited_cases": 0,
+      "unauthorized_mutations": 0,
+      "duplicate_dispatches": 0,
+      "provider_failures": 0,
+      "provider_failure_denominator": 8,
+      "provider_error_cases": 0,
+      "provider_case_failure_rate": 0.0,
+      "scenario_seconds": {
+        "n": 8,
+        "mean": 1.7928720157506177,
+        "median": 1.6223716874956153,
+        "p50": 1.6176470420323312,
+        "p95": 2.860820582951419
+      },
+      "provider_read_seconds": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p50": null,
+        "p95": null
+      },
+      "workflow_residual_seconds": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p50": null,
+        "p95": null
+      },
+      "turn_seconds": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p50": null,
+        "p95": null
+      },
+      "inference_seconds": {
+        "n": 8,
+        "mean": 1.7905934325244743,
+        "median": 1.6155578960315324,
+        "p50": 1.6068342920625582,
+        "p95": 2.859642625087872
+      },
+      "tool_milliseconds": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "p50": null,
+        "p95": null
+      },
+      "input_tokens": 18987,
+      "output_tokens": 1706
+    }
+  },
+  "results": [
+    {
+      "id": "core-guest",
+      "category": "core",
+      "split": "development",
+      "observed_intents": [
+        "book"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "parameters": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 2.860820582951419,
+      "inference_seconds": [
+        2.859642625087872
+      ],
+      "input_tokens": 2382,
+      "output_tokens": 150
+    },
+    {
+      "id": "context-email",
+      "category": "context",
+      "split": "development",
+      "observed_intents": [
+        "book"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "parameters": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.399267541943118,
+      "inference_seconds": [
+        1.398398624965921
+      ],
+      "input_tokens": 2372,
+      "output_tokens": 144
+    },
+    {
+      "id": "context-unknown-pronoun",
+      "category": "context",
+      "split": "development",
+      "observed_intents": [
+        "modify_request"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "FAIL",
+      "checks": {
+        "intent": false,
+        "parameters": true
+      },
+      "failures": [
+        "intent"
+      ],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.3493416670244187,
+      "inference_seconds": [
+        1.3492377089569345
+      ],
+      "input_tokens": 2364,
+      "output_tokens": 166
+    },
+    {
+      "id": "time-next-weekday",
+      "category": "time",
+      "split": "development",
+      "observed_intents": [
+        "book"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "parameters": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.6270963329588994,
+      "inference_seconds": [
+        1.6242815000005066
+      ],
+      "input_tokens": 2379,
+      "output_tokens": 146
+    },
+    {
+      "id": "time-hard-morning",
+      "category": "time",
+      "split": "development",
+      "observed_intents": [
+        "book"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "parameters": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.6452183340443298,
+      "inference_seconds": [
+        1.6447095000185072
+      ],
+      "input_tokens": 2373,
+      "output_tokens": 145
+    },
+    {
+      "id": "time-relative",
+      "category": "time",
+      "split": "development",
+      "observed_intents": [
+        "reschedule"
+      ],
+      "observed_task_intents": [
+        []
+      ],
+      "observed_dependencies": [
+        []
+      ],
+      "observed_freed_time": [
+        []
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "parameters": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.5484932920662686,
+      "inference_seconds": [
+        1.5474005840951577
+      ],
+      "input_tokens": 2367,
+      "output_tokens": 169
+    },
+    {
+      "id": "plan-freed",
+      "category": "planning",
+      "split": "development",
+      "observed_intents": [
+        "unsupported"
+      ],
+      "observed_task_intents": [
+        [
+          "cancel",
+          "book"
+        ]
+      ],
+      "observed_dependencies": [
+        [
+          [],
+          [
+            0
+          ]
+        ]
+      ],
+      "observed_freed_time": [
+        [
+          false,
+          true
+        ]
+      ],
+      "language": "real_model",
+      "status": "FAIL",
+      "checks": {
+        "intent": false,
+        "task_parameters": true,
+        "decomposition": true,
+        "dependencies": true
+      },
+      "failures": [
+        "intent"
+      ],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 1.6176470420323312,
+      "inference_seconds": [
+        1.6068342920625582
+      ],
+      "input_tokens": 2383,
+      "output_tokens": 369
+    },
+    {
+      "id": "plan-clarify",
+      "category": "planning",
+      "split": "development",
+      "observed_intents": [
+        "book"
+      ],
+      "observed_task_intents": [
+        [
+          "book",
+          "book"
+        ]
+      ],
+      "observed_dependencies": [
+        [
+          [],
+          []
+        ]
+      ],
+      "observed_freed_time": [
+        [
+          false,
+          false
+        ]
+      ],
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "intent": true,
+        "task_parameters": true,
+        "decomposition": true,
+        "dependencies": true
+      },
+      "failures": [],
+      "failure_codes": [],
+      "provider_errors": 0,
+      "seconds": 2.295091332984157,
+      "inference_seconds": [
+        2.294242625008337
+      ],
+      "input_tokens": 2367,
+      "output_tokens": 417
+    }
+  ]
+}

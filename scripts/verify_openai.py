@@ -4,7 +4,7 @@ import argparse
 import asyncio
 import json
 import sys
-from typing import Literal
+from typing import Any, Literal
 
 from dotenv import dotenv_values
 
@@ -13,20 +13,33 @@ from app.integrations.llm.provider import LanguageError
 from app.schemas.agent import AgentIntent
 
 
-async def verify(advanced: bool = False) -> int:
+async def verify(advanced: bool = False, maximum: int = 5, advanced_only: bool = False) -> int:
     import os
 
     values = dotenv_values(os.getenv("CALPILOT_ENV_FILE", ".env"))
     key = os.getenv("OPENAI_API_KEY") or values.get("OPENAI_API_KEY") or ""
     model = os.getenv("OPENAI_MODEL") or values.get("OPENAI_MODEL") or ""
     provider = None
+    requests = 0
     try:
         provider = OpenAILLMProvider(key, model)
+        if not 1 <= maximum <= 5:
+            raise ValueError("Diagnostic budget must be from one through five.")
+        if provider.chat.root_async_client:
+            provider.chat.root_async_client.max_retries = 0
+
+        async def count(request: Any) -> None:
+            nonlocal requests
+            if requests >= maximum:
+                raise LanguageError("diagnostic_budget_exhausted")
+            requests += 1
+
+        provider.http.event_hooks["request"] = [count]
         methods: tuple[Literal["json_schema", "function_calling"], ...] = (
             "json_schema",
             "function_calling",
         )
-        for method in methods:
+        for method in () if advanced_only else methods:
             result = await provider.extract(
                 (
                     "Book a 30 minute meeting tomorrow afternoon with Synthetic "
@@ -85,6 +98,7 @@ async def verify(advanced: bool = False) -> int:
         )
         return 1
     finally:
+        print(json.dumps({"actual_requests": requests, "maximum_requests": maximum}))
         if provider:
             await provider.close()
 
@@ -96,5 +110,13 @@ if __name__ == "__main__":
         action="store_true",
         help="Also verify three synthetic Phase 6 extraction contracts; paid calls.",
     )
+    parser.add_argument("--max-requests", type=int, default=5)
+    parser.add_argument(
+        "--advanced-only", action="store_true", help="Skip the two baseline methods."
+    )
     args = parser.parse_args()
-    sys.exit(asyncio.run(verify(args.advanced)))
+    sys.exit(
+        asyncio.run(
+            verify(args.advanced or args.advanced_only, args.max_requests, args.advanced_only)
+        )
+    )

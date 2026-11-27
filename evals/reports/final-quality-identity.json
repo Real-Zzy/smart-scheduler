@@ -1,0 +1,43 @@
+{
+  "extraction": {
+    "evals/datasets/scheduling-v1.jsonl": "bc63863cb21acb616269b19d0b34d4f6384148eb7681f66120415d45cf843bba",
+    "backend/app/evaluation/runner.py": "216c768049c8a782096eae79db58633da89cb2502a70fb50c395fa094ad6005e",
+    "backend/app/evaluation/harness.py": "d6a930cba6d0fec357186ab1a82273996505492fa1ec8cba3014e7d67fe77605",
+    "backend/app/evaluation/contracts.py": "1fe0ed8b4a5d3303de650f3a8705defafab126ca93f411b9e57b36534a490a52",
+    "backend/app/evaluation/metrics.py": "f730c8347517ba89dd633d745de9de95ba0ff61cc7df466300f98c6ac880c769",
+    "backend/app/integrations/llm/live.py": "49cfcdc04fddd8e9e914771c1604b9067dc4258b3f568c505e65bd08ec7bb27e",
+    "backend/app/schemas/agent.py": "1dc318a8281743b845d3f618a9e7c950e165ac241dbd7fc9afe80fb563eb09ce",
+    "retention_instrument": "7723205951a50c91d04c951430fa4798c80f23ab120310bb1017da697b715d84",
+    "source_before_execution": {
+      "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+      "working_tree_modified": true,
+      "source_sha256": "71c32412a9816b8d0df62b49f0fb7e44a39972a27723067cc5526ffd3ec486f8"
+    },
+    "phase": "additional-final-verification"
+  },
+  "workflow": {
+    "evals/datasets/scheduling-v1.jsonl": "bc63863cb21acb616269b19d0b34d4f6384148eb7681f66120415d45cf843bba",
+    "backend/app/evaluation/runner.py": "216c768049c8a782096eae79db58633da89cb2502a70fb50c395fa094ad6005e",
+    "backend/app/evaluation/harness.py": "d6a930cba6d0fec357186ab1a82273996505492fa1ec8cba3014e7d67fe77605",
+    "backend/app/evaluation/contracts.py": "1fe0ed8b4a5d3303de650f3a8705defafab126ca93f411b9e57b36534a490a52",
+    "backend/app/evaluation/metrics.py": "f730c8347517ba89dd633d745de9de95ba0ff61cc7df466300f98c6ac880c769",
+    "backend/app/integrations/llm/live.py": "49cfcdc04fddd8e9e914771c1604b9067dc4258b3f568c505e65bd08ec7bb27e",
+    "backend/app/schemas/agent.py": "1dc318a8281743b845d3f618a9e7c950e165ac241dbd7fc9afe80fb563eb09ce",
+    "retention_instrument": "7723205951a50c91d04c951430fa4798c80f23ab120310bb1017da697b715d84",
+    "source_before_execution": {
+      "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+      "working_tree_modified": true,
+      "source_sha256": "71c32412a9816b8d0df62b49f0fb7e44a39972a27723067cc5526ffd3ec486f8"
+    },
+    "phase": "additional-final-verification"
+  },
+  "prompt_sha256": "2486f28b647a9c2811197963d62c8d9523f6d7ec064ce3d1d1c801fa8708c90a",
+  "workflow_selection_sha256": "bd82d14633d3a0848b19beb316d87cf6ed422a6eba213d066a6e2698e2a5aaf6",
+  "attempt_ledger_sha256": "7bac7c771bce731148252ccfd7ea94f6ea3ba6f79fa791564253f429ae72d53c",
+  "additional_budget": {
+    "authorized": 60,
+    "extraction_attempts": 50,
+    "workflow_attempts": 10,
+    "remaining": 0
+  }
+}

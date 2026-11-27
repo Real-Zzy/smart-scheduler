@@ -1,0 +1,28 @@
+{
+  "list-and-daily-summary": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow",
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "daily_summary",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ]
+}

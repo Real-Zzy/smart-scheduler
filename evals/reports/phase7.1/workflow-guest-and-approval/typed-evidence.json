@@ -1,0 +1,30 @@
+{
+  "guest-and-approval": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "guest_change": "add",
+          "guests": [
+            "guest@example.com"
+          ],
+          "attendee_name": "Synthetic Person",
+          "attendee_email": "person@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": "book",
+      "typed": {
+        "intent": "confirm"
+      }
+    }
+  ]
+}

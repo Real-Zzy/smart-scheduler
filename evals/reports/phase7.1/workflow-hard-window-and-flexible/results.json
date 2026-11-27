@@ -1,0 +1,301 @@
+{
+  "run_id": "a2fb417e-de1e-4620-b3ce-235fe874bba4",
+  "dataset_version": "scheduling-v1",
+  "dataset_sha256": "b66016234e41b494368155ce4f4c825e054631c7090e3e4e97061cc5b056d404",
+  "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+  "working_tree_modified": true,
+  "source_sha256": "17dacb8a374a298498bda1fc80d8b7e2ce86271bcb0c982a29b0abd28cdcfb37",
+  "mode": "workflow",
+  "model": "gpt-5.4-mini",
+  "clock_configuration": "per-case frozen aware clocks",
+  "started_at": "2026-11-27T22:00:12.068763+00:00",
+  "completed_at": "2026-11-27T22:00:20.641579+00:00",
+  "selected_cases": 1,
+  "dataset_cases": 1,
+  "repeat": 1,
+  "concurrency": 1,
+  "actual_requests": 2,
+  "request_limit": 4,
+  "complete": true,
+  "coverage": {
+    "analytics": 1
+  },
+  "summary": {
+    "outcomes": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "SKIPPED": 0
+    },
+    "metrics": {
+      "booking_state": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "clarification": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "confirmation_compliance": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "dispatch_count": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "response_contract": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "task_completion": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      }
+    },
+    "safety_audited_cases": 1,
+    "unauthorized_mutations": 0,
+    "duplicate_dispatches": 0,
+    "provider_failures": 0,
+    "provider_failure_denominator": 1,
+    "provider_error_cases": 0,
+    "provider_case_failure_rate": 0.0,
+    "scenario_seconds": {
+      "n": 1,
+      "mean": 6.108353707939386,
+      "median": 6.108353707939386,
+      "p50": 6.108353707939386,
+      "p95": 6.108353707939386
+    },
+    "provider_read_seconds": {
+      "n": 42,
+      "mean": 0.0041622986484851155,
+      "median": 4.3291482143104076e-05,
+      "p50": 4.0665967389941216e-05,
+      "p95": 0.03483808401506394
+    },
+    "workflow_residual_seconds": {
+      "n": 1,
+      "mean": 1.7346865830477327,
+      "median": 1.7346865830477327,
+      "p50": 1.7346865830477327,
+      "p95": 1.7346865830477327
+    },
+    "turn_seconds": {
+      "n": 5,
+      "mean": 1.1927608668338507,
+      "median": 0.3979601670289412,
+      "p50": 0.3979601670289412,
+      "p95": 2.7385588750476018
+    },
+    "inference_seconds": {
+      "n": 2,
+      "mean": 2.027150603942573,
+      "median": 2.027150603942573,
+      "p50": 1.8063327498966828,
+      "p95": 2.2479684579884633
+    },
+    "tool_milliseconds": {
+      "n": 10,
+      "mean": 30.7699,
+      "median": 12.3705,
+      "p50": 10.084,
+      "p95": 114.017
+    },
+    "input_tokens": 4929,
+    "output_tokens": 293
+  },
+  "splits": {
+    "development": {
+      "outcomes": {
+        "PASS": 1,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "SKIPPED": 0
+      },
+      "metrics": {
+        "booking_state": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "clarification": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "confirmation_compliance": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "dispatch_count": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "response_contract": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "task_completion": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        }
+      },
+      "safety_audited_cases": 1,
+      "unauthorized_mutations": 0,
+      "duplicate_dispatches": 0,
+      "provider_failures": 0,
+      "provider_failure_denominator": 1,
+      "provider_error_cases": 0,
+      "provider_case_failure_rate": 0.0,
+      "scenario_seconds": {
+        "n": 1,
+        "mean": 6.108353707939386,
+        "median": 6.108353707939386,
+        "p50": 6.108353707939386,
+        "p95": 6.108353707939386
+      },
+      "provider_read_seconds": {
+        "n": 42,
+        "mean": 0.0041622986484851155,
+        "median": 4.3291482143104076e-05,
+        "p50": 4.0665967389941216e-05,
+        "p95": 0.03483808401506394
+      },
+      "workflow_residual_seconds": {
+        "n": 1,
+        "mean": 1.7346865830477327,
+        "median": 1.7346865830477327,
+        "p50": 1.7346865830477327,
+        "p95": 1.7346865830477327
+      },
+      "turn_seconds": {
+        "n": 5,
+        "mean": 1.1927608668338507,
+        "median": 0.3979601670289412,
+        "p50": 0.3979601670289412,
+        "p95": 2.7385588750476018
+      },
+      "inference_seconds": {
+        "n": 2,
+        "mean": 2.027150603942573,
+        "median": 2.027150603942573,
+        "p50": 1.8063327498966828,
+        "p95": 2.2479684579884633
+      },
+      "tool_milliseconds": {
+        "n": 10,
+        "mean": 30.7699,
+        "median": 12.3705,
+        "p50": 10.084,
+        "p95": 114.017
+      },
+      "input_tokens": 4929,
+      "output_tokens": 293
+    }
+  },
+  "results": [
+    {
+      "id": "hard-window-and-flexible",
+      "category": "analytics",
+      "split": "development",
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "clarification": true,
+        "response_contract": true,
+        "confirmation_compliance": true,
+        "dispatch_count": true,
+        "booking_state": true
+      },
+      "failures": [],
+      "audit_complete": true,
+      "unauthorized": 0,
+      "duplicates": 0,
+      "failure_codes": [],
+      "provider_errors": 0,
+      "provider_dispatches": 0,
+      "seconds": 6.108353707939386,
+      "turn_seconds": [
+        2.7385588750476018,
+        0.3979601670289412,
+        0.34856808301992714,
+        2.11403566703666,
+        0.3646815420361236
+      ],
+      "provider_read_seconds": [
+        4.0665967389941216e-05,
+        4.591699689626694e-05,
+        8.790986612439156e-06,
+        2.0083971321582794e-05,
+        8.499994874000549e-05,
+        0.05150429205968976,
+        9.917072020471096e-06,
+        0.00670087500475347,
+        1.6583013348281384e-05,
+        3.791693598031998e-05,
+        8.457922376692295e-06,
+        0.0003505420172587037,
+        0.00012645905371755362,
+        0.03483808401506394,
+        3.67090106010437e-05,
+        4.958012141287327e-06,
+        3.4291064366698265e-05,
+        4.625064320862293e-06,
+        1.6290927305817604e-05,
+        5.579204298555851e-05,
+        0.04138166701886803,
+        4.9166963435709476e-05,
+        0.00010170810855925083,
+        6.9999368861317635e-06,
+        1.5875091776251793e-05,
+        5.2875024266541004e-05,
+        0.009879207937046885,
+        1.1292053386569023e-05,
+        0.0077859999146312475,
+        1.166702713817358e-05,
+        0.00010354199912399054,
+        1.2791948392987251e-05,
+        1.979200169444084e-05,
+        4.7874986194074154e-05,
+        0.01439229107927531,
+        5.833292379975319e-05,
+        5.291076377034187e-06,
+        2.6499968953430653e-05,
+        1.5750061720609665e-05,
+        7.12500186637044e-05,
+        0.00023479200899600983,
+        0.006585625000298023
+      ],
+      "workflow_residual_seconds": 1.7346865830477327,
+      "inference_seconds": [
+        2.2479684579884633,
+        1.8063327498966828
+      ],
+      "tool_ms": [
+        0.265,
+        51.66,
+        0.338,
+        35.313,
+        114.017,
+        0.289,
+        10.084,
+        0.195,
+        14.657,
+        80.881
+      ],
+      "input_tokens": 4929,
+      "output_tokens": 293
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "hard-window-and-flexible": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Synthetic Person",
+          "attendee_email": "person@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "morning",
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "preferred_window": "afternoon",
+          "attendee_name": "Synthetic Person",
+          "attendee_email": "person@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "afternoon",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ]
+}

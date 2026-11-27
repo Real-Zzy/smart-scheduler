@@ -8,7 +8,7 @@ mandatory. Final delivery requires a professional GitHub repository, setup and
 execution README, working chatbot and short demonstration video. Phase 0 is accepted. Phase 1 implements the backend/data foundation and is accepted with real
 infrastructure, image and persistence evidence. Phase 2 now supplies deterministic scheduling services and mock/live provider
 adapters and is accepted following the owner-approved live lifecycle and local checks. Phase 3 adds the conversational Agent and CLI; Phase 5 implements the web UI. Phase 6 implements bounded planning, deterministic daily briefings and explainable slot ranking. See
-[current status](phase6-report.md). Phase 4 supplies scoped recovery and read-only
+[current status](phase7-report.md). Phase 4 supplies scoped recovery and read-only
 reconciliation; Phase 5 adds the React workspace, public local REST/confirmation transport and SSE;
 see the [web architecture](../architecture/web-application.md) for boundaries.
 

@@ -1,0 +1,10 @@
+{
+  "changed_application_modules": {
+    "backend/app/agent/understanding.py": {
+      "evaluated": "fdcb76767450ae77a7a588105ead0a0370654810f56be2300933b632199e12d1",
+      "current": "adb2beb06769e513daf1b791277e363fb4ae93fd91bc43e21f28deb41e222154"
+    }
+  },
+  "prompt_and_schema_unchanged": true,
+  "reason": "Require clarification for explicit unqualified user clock even when model omits ambiguity. Full extraction evidence is not rerun or rescored."
+}

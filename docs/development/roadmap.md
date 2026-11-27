@@ -20,7 +20,11 @@ the prior 52 infrastructure tests and configured OpenAI diagnostics remain
 historical results. See the [Phase 3 report](phase3-report.md), which preserves
 failed Docker attempts and records the successful final verification.
 Phase 4 reliability is ACCEPTED with 180 offline tests, 77 real-service tests and packaged normal/recovery verification; see
-[Phase 4 results](phase4-report.md). Phase 5 is ACCEPTED with 182 offline, 81 real-service, 16 frontend and six browser tests; see [Phase 5 results](phase5-report.md). Phase 6 is ACCEPTED with 194 offline, 92 real-service, 18 frontend and nine browser tests; see [Phase 6 results](phase6-report.md). Phases 7–8 are **NOT STARTED**. See
+[Phase 4 results](phase4-report.md). Phase 5 is ACCEPTED with 182 offline, 81 real-service, 16 frontend and six browser tests; see [Phase 5 results](phase5-report.md). Phase 6 is ACCEPTED with 194 offline, 92 real-service, 18 frontend and nine browser tests; see [Phase 6 results](phase6-report.md). Phase 7 implementation has passing historical engineering checks. The complete frozen revised-model verification used sixty newly authorized attempts: intent 46/50, root parameters 30/39, decomposition/dependencies 7/8 each; quality targets remain unmet. Focused workflows recorded one strict PASS, three FAIL and one budget BLOCKED, with zero unauthorized/duplicate mutations. Delivery sign-off remains conditional on the measured quality gaps. See [Phase 7 results](phase7-report.md). Phase 7.1 now passes all six targeted real-model Mock workflows and records
+44/50 strict extraction cases, 47/50 intent, 37/39 root parameters and 8/8 decomposition
+and dependencies. Conditional delivery review remains necessary for the residual
+intent and task-parameter limitations. See [Phase 7.1 results](phase7.1-report.md).
+Phase 8 is **NOT STARTED**. See
 [Phase 1 results](phase1-report.md) and the historical [Phase 0 report](phase0-report.md).
 These are engineering gates within a five-day challenge, not nine separate days.
 

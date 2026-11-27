@@ -275,3 +275,24 @@ calpilot-phase5-acceptance project and its volumes, with a temporary Compose ove
 for loopback port 13000 and matching WEB_ORIGINS because port 3000 was occupied.
 No owner service was stopped. See [Phase 6 results](phase6-report.md) for commands,
 source-image proof and actual acceptance results.
+
+## Phase 7 evaluation and tracing
+
+make check now validates the versioned evaluation dataset. make eval-offline runs
+fifty synthetic workflows on the existing dedicated integration ports; start/stop
+those with integration-up/integration-down. It creates/drops only its own random
+evaluation database. Ordinary checks require no external credentials. Existing CI
+adds this evaluation to its real-service job and retains sanitized failure artifacts.
+
+Paid extraction/workflow modes require new explicit approval, --allow-paid and a
+finite --max-requests limit. Never run documented examples as implicit authorization.
+Results separate fixtures, real extraction, real workflows and historical live API
+evidence. evals/artifacts is ignored; curated summaries are in evals/reports.
+
+CALPILOT_SANITIZED_TRACING defaults false. If explicitly enabled with a private
+LANGSMITH_API_KEY, only allowlisted explicit spans use the fixed calpilot-sanitized
+project. Automatic LANGSMITH_TRACING stays false, and conversation/provider tracing
+guards remain disabled even under ambient tracing flags. make verify-tracing
+ARGS=--send is a separate synthetic connectivity diagnostic; it was NOT_TESTED here.
+See [evaluation architecture](../architecture/evaluation-and-observability.md) and
+[Phase 7 results](phase7-report.md) for commands, limits and actual evidence.

@@ -1,0 +1,36 @@
+{
+  "source": {
+    "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+    "working_tree_modified": true,
+    "source_sha256": "0d3c3b36f5057f26850d28684404973a78ce2c043da0e80a4d918208dee4b07b"
+  },
+  "files": {
+    "evals/reports/extraction-revised.md": "bdd732aa1d588d953190f58708d033578ad0aa507696d46afed2ba023885ecbd",
+    "evals/reports/workflow-focused.md": "b371d92aa3bd93126f115a1a43ed5d803c6ece64786ded67d3d60c5e8986215b",
+    "evals/reports/offline-final.md": "fc6aeeead73253f81f5878692e09acb8beee2e8b0010fe8605e8af6af55dbc66",
+    "evals/reports/extraction-revised-typed-failures.json": "e27dfa529b00099d82fc440152b4fef3c7b703fbe32cab55b76dc8ec4de74d02",
+    "evals/reports/extraction-revised.json": "cb17a0752bf1cea0fcc69263582f478fc8f95927214b7feb1255fe805affb7f5",
+    "evals/reports/workflow-focused-typed-failures.json": "88034718a4c6d78e9a1cc8b49943810a67a8e2c03e7943283ebe3961ec8228d4",
+    "evals/reports/extraction-baseline.md": "48d264f03015e783e26b32e4062452ea0d28b0a6d48bd6d4bc3e07eba7386732",
+    "evals/reports/workflow-sample.json": "c4673f289c66bb98d6ba91ebf9dd3656b437b40c3008178ebdf1d72d7e0b041b",
+    "evals/reports/workflow-focused-responses.json": "37d4320685b3a2f43b0eeb650e5979ed3a6c0a88351b0f423f636f0a03b802fa",
+    "evals/reports/workflow-sample.md": "e39c1765c4d729722ea2a771305063ac9b798e3f9592b71cdeb34cf7e3d0c6aa",
+    "evals/reports/final-quality-identity.json": "7b98f55c043f4be0b761dab65d973f1ba8b8b4e7dc241c1405a79fd26126dc61",
+    "evals/reports/workflow-focused.json": "e29397d0a219c694dc9fa2ce3ffc884cf1eeb82ddc8fd93933be6e99b8e28f10",
+    "evals/reports/extraction-baseline.json": "e45b3c1ae8591ffd492c4bb28040ccfd21a8e5c3546d45f0dd8b03788540ddc1",
+    "evals/reports/model-quality-comparison.json": "a3a2b04363ff824fd0be33a7dfc70021384d206efcf089b493e4dc94c0dd2e53",
+    "evals/reports/offline-final.json": "f6169ac30f5b13c900398c8d5841535f848c548fd1949af46108e86eedc4f3dd",
+    "evals/reports/model-quality-comparison.md": "43bca57c358201761253434908c93868ec6c8ab114edee4ee4ebd4dd541e7bab",
+    "backend/app/services/conversation.py": "7d220f492dca0b74da3eb2d19fa4b24e0aa29963496b5d317e5f8ed103fc20b2",
+    "backend/app/agent/tools.py": "bf7eaf9b8810065b9d5e628b5066a7144ba486953c7c5f0a78f913b6abf6bf48",
+    "backend/app/agent/time.py": "61f1fd7cdd5ddd41e61085c000abc8039f227ec40c31a42d8d7b60d988f2d71f",
+    "backend/app/integrations/llm/live.py": "49cfcdc04fddd8e9e914771c1604b9067dc4258b3f568c505e65bd08ec7bb27e",
+    "backend/app/schemas/agent.py": "1dc318a8281743b845d3f618a9e7c950e165ac241dbd7fc9afe80fb563eb09ce",
+    "backend/app/evaluation/harness.py": "d6a930cba6d0fec357186ab1a82273996505492fa1ec8cba3014e7d67fe77605",
+    "backend/app/evaluation/runner.py": "216c768049c8a782096eae79db58633da89cb2502a70fb50c395fa094ad6005e",
+    "backend/app/evaluation/metrics.py": "f730c8347517ba89dd633d745de9de95ba0ff61cc7df466300f98c6ac880c769",
+    "backend/app/evaluation/contracts.py": "1fe0ed8b4a5d3303de650f3a8705defafab126ca93f411b9e57b36534a490a52",
+    "evals/datasets/scheduling-v1.jsonl": "bc63863cb21acb616269b19d0b34d4f6384148eb7681f66120415d45cf843bba"
+  },
+  "prompt_sha256": "2486f28b647a9c2811197963d62c8d9523f6d7ec064ce3d1d1c801fa8708c90a"
+}

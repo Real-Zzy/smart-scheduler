@@ -1,0 +1,258 @@
+{
+  "run_id": "17b7ec10-adef-4d41-9633-da800eafff09",
+  "dataset_version": "scheduling-v1",
+  "dataset_sha256": "54b7fcc1b98a9268b19b6ff07ff8f50de807b6ffff1873f809f257e41073fc95",
+  "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+  "working_tree_modified": true,
+  "source_sha256": "8b2f05ce47016b6c5f68431ce018ab94a73abd612c2eedfd105fb50092c40f2a",
+  "mode": "workflow",
+  "model": "gpt-5.4-mini",
+  "clock_configuration": "per-case frozen aware clocks",
+  "started_at": "2026-11-27T21:56:40.243809+00:00",
+  "completed_at": "2026-11-27T21:56:52.819242+00:00",
+  "selected_cases": 1,
+  "dataset_cases": 1,
+  "repeat": 1,
+  "concurrency": 1,
+  "actual_requests": 5,
+  "request_limit": 8,
+  "complete": true,
+  "coverage": {
+    "context": 1
+  },
+  "summary": {
+    "outcomes": {
+      "PASS": 0,
+      "FAIL": 1,
+      "BLOCKED": 0,
+      "SKIPPED": 0
+    },
+    "metrics": {
+      "booking_state": {
+        "passed": 0,
+        "applicable": 1,
+        "rate": 0.0
+      },
+      "dispatch_count": {
+        "passed": 0,
+        "applicable": 1,
+        "rate": 0.0
+      },
+      "latest_replacement": {
+        "passed": 0,
+        "applicable": 1,
+        "rate": 0.0
+      },
+      "response_contract": {
+        "passed": 0,
+        "applicable": 1,
+        "rate": 0.0
+      },
+      "task_completion": {
+        "passed": 0,
+        "applicable": 1,
+        "rate": 0.0
+      }
+    },
+    "safety_audited_cases": 1,
+    "unauthorized_mutations": 0,
+    "duplicate_dispatches": 0,
+    "provider_failures": 0,
+    "provider_failure_denominator": 1,
+    "provider_error_cases": 0,
+    "provider_case_failure_rate": 0.0,
+    "scenario_seconds": {
+      "n": 1,
+      "mean": 10.426535791018978,
+      "median": 10.426535791018978,
+      "p50": 10.426535791018978,
+      "p95": 10.426535791018978
+    },
+    "provider_read_seconds": {
+      "n": 8,
+      "mean": 0.005432697755168192,
+      "median": 0.0027680410421453416,
+      "p50": 9.354099165648222e-05,
+      "p95": 0.016801082994788885
+    },
+    "workflow_residual_seconds": {
+      "n": 1,
+      "mean": 0.7264025019248948,
+      "median": 0.7264025019248948,
+      "p50": 0.7264025019248948,
+      "p95": 0.7264025019248948
+    },
+    "turn_seconds": {
+      "n": 5,
+      "mean": 2.061840358399786,
+      "median": 1.8961214170558378,
+      "p50": 1.8961214170558378,
+      "p95": 2.8725022909929976
+    },
+    "inference_seconds": {
+      "n": 5,
+      "mean": 1.907867541606538,
+      "median": 1.7322989579988644,
+      "p50": 1.7322989579988644,
+      "p95": 2.620487292064354
+    },
+    "tool_milliseconds": {
+      "n": 4,
+      "mean": 10.97225,
+      "median": 10.6525,
+      "p50": 6.957,
+      "p95": 17.049
+    },
+    "input_tokens": 11945,
+    "output_tokens": 683
+  },
+  "splits": {
+    "development": {
+      "outcomes": {
+        "PASS": 0,
+        "FAIL": 1,
+        "BLOCKED": 0,
+        "SKIPPED": 0
+      },
+      "metrics": {
+        "booking_state": {
+          "passed": 0,
+          "applicable": 1,
+          "rate": 0.0
+        },
+        "dispatch_count": {
+          "passed": 0,
+          "applicable": 1,
+          "rate": 0.0
+        },
+        "latest_replacement": {
+          "passed": 0,
+          "applicable": 1,
+          "rate": 0.0
+        },
+        "response_contract": {
+          "passed": 0,
+          "applicable": 1,
+          "rate": 0.0
+        },
+        "task_completion": {
+          "passed": 0,
+          "applicable": 1,
+          "rate": 0.0
+        }
+      },
+      "safety_audited_cases": 1,
+      "unauthorized_mutations": 0,
+      "duplicate_dispatches": 0,
+      "provider_failures": 0,
+      "provider_failure_denominator": 1,
+      "provider_error_cases": 0,
+      "provider_case_failure_rate": 0.0,
+      "scenario_seconds": {
+        "n": 1,
+        "mean": 10.426535791018978,
+        "median": 10.426535791018978,
+        "p50": 10.426535791018978,
+        "p95": 10.426535791018978
+      },
+      "provider_read_seconds": {
+        "n": 8,
+        "mean": 0.005432697755168192,
+        "median": 0.0027680410421453416,
+        "p50": 9.354099165648222e-05,
+        "p95": 0.016801082994788885
+      },
+      "workflow_residual_seconds": {
+        "n": 1,
+        "mean": 0.7264025019248948,
+        "median": 0.7264025019248948,
+        "p50": 0.7264025019248948,
+        "p95": 0.7264025019248948
+      },
+      "turn_seconds": {
+        "n": 5,
+        "mean": 2.061840358399786,
+        "median": 1.8961214170558378,
+        "p50": 1.8961214170558378,
+        "p95": 2.8725022909929976
+      },
+      "inference_seconds": {
+        "n": 5,
+        "mean": 1.907867541606538,
+        "median": 1.7322989579988644,
+        "p50": 1.7322989579988644,
+        "p95": 2.620487292064354
+      },
+      "tool_milliseconds": {
+        "n": 4,
+        "mean": 10.97225,
+        "median": 10.6525,
+        "p50": 6.957,
+        "p95": 17.049
+      },
+      "input_tokens": 11945,
+      "output_tokens": 683
+    }
+  },
+  "results": [
+    {
+      "id": "context-seeded-replacement",
+      "category": "context",
+      "split": "development",
+      "language": "real_model",
+      "status": "FAIL",
+      "checks": {
+        "response_contract": false,
+        "dispatch_count": false,
+        "booking_state": false,
+        "latest_replacement": false
+      },
+      "failures": [
+        "response_contract",
+        "dispatch_count",
+        "booking_state",
+        "latest_replacement"
+      ],
+      "audit_complete": true,
+      "unauthorized": 0,
+      "duplicates": 0,
+      "failure_codes": [],
+      "provider_errors": 0,
+      "provider_dispatches": 0,
+      "seconds": 10.426535791018978,
+      "turn_seconds": [
+        2.8725022909929976,
+        2.049823208944872,
+        1.8961214170558378,
+        1.773110333015211,
+        1.717644541990012
+      ],
+      "provider_read_seconds": [
+        2.562499139457941e-05,
+        0.014221916906535625,
+        3.779109101742506e-05,
+        0.006809541955590248,
+        2.9542017728090286e-05,
+        0.005442541092634201,
+        9.354099165648222e-05,
+        0.016801082994788885
+      ],
+      "workflow_residual_seconds": 0.7264025019248948,
+      "inference_seconds": [
+        2.620487292064354,
+        1.9146665829466656,
+        1.7322989579988644,
+        1.652740417048335,
+        1.6191444579744712
+      ],
+      "tool_ms": [
+        14.348,
+        6.957,
+        5.535,
+        17.049
+      ],
+      "input_tokens": 11945,
+      "output_tokens": 683
+    }
+  ]
+}

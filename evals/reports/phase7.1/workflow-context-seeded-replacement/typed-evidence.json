@@ -1,0 +1,55 @@
+{
+  "context-seeded-replacement": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          },
+          "reference": {
+            "text": "the first one",
+            "ordinal": 1
+          }
+        }
+      }
+    },
+    {
+      "active_intent": "reschedule",
+      "typed": {
+        "intent": "confirm"
+      }
+    },
+    {
+      "active_intent": "reschedule",
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "text": "the meeting we just moved",
+            "pronoun": true
+          }
+        }
+      }
+    },
+    {
+      "active_intent": "reschedule",
+      "typed": {
+        "intent": "confirm"
+      }
+    }
+  ]
+}

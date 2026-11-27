@@ -39,6 +39,8 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-}
       LANGSMITH_TRACING: "false"
+      CALPILOT_SANITIZED_TRACING: ${CALPILOT_SANITIZED_TRACING:-false}
+      LANGSMITH_API_KEY: ${LANGSMITH_API_KEY:-}
     depends_on:
       postgres:
         condition: service_healthy

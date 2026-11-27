@@ -38,3 +38,6 @@ test-results/
 credentials*.json
 *.sqlite
 *.sqlite3
+
+# Local evaluation traces and verbose run artifacts
+evals/artifacts/

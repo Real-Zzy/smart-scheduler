@@ -16,6 +16,7 @@ from app.domain.enums import Mode
 from app.integrations.llm.live import OpenAILLMProvider
 from app.integrations.llm.mock import MockLLMProvider
 from app.integrations.llm.provider import LLMProvider
+from app.runtime.observability import LangSmithTransport, Observability
 from app.services.conversation import ConversationService
 from app.services.scheduling import SchedulingFactory
 
@@ -64,6 +65,13 @@ class Resources:
             work_start=self.settings.working_start_hour,
             work_end=self.settings.working_end_hour,
             slot_buffer=self.settings.slot_buffer_minutes,
+            observability=Observability(
+                self.settings.calpilot_sanitized_tracing,
+                LangSmithTransport(self.settings.langsmith_api_key.get_secret_value())
+                if self.settings.calpilot_sanitized_tracing
+                and self.settings.langsmith_api_key.get_secret_value()
+                else None,
+            ),
         )
 
     async def check_postgres(self) -> None:

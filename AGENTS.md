@@ -13,7 +13,9 @@ and docs/architecture/agent-implementation.md for actual checks and limitations.
 Phase 4 is accepted. Read docs/development/phase4-report.md
 and docs/architecture/reliability-and-recovery.md. Phase 5 is accepted. Read docs/development/phase5-report.md and
 docs/architecture/web-application.md. Phase 6 is accepted; read docs/development/phase6-report.md and
-docs/architecture/advanced-agent-features.md. Do not start Phase 7.
+docs/architecture/advanced-agent-features.md. Phase 7 evaluation/observability is implemented;
+read docs/development/phase7-report.md for actual model-quality gaps and local evidence.
+Do not start Phase 8.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -179,3 +181,17 @@ blocked. Never equate offline test success with PostgreSQL/Redis integration suc
   Include them in immutable previews and verify returned/preserved participant evidence.
 - Updated live extraction and guest contracts need separate explicit live verification;
   historical diagnostics do not prove the new schema. Do not run paid checks by default.
+
+## Phase 7 evaluation and observability boundaries
+
+- Default checks never use paid models, live scheduling or tracing credentials.
+- Paid evaluation requires explicit authorization, --allow-paid and a finite request
+  budget. Do not reuse historical budget approval for new runs. Never change the model silently.
+- Real-model workflow evaluation uses only the owned synthetic composition; no
+  LiveCalProvider, Cal.com key, owner DB, live approval or hidden cleanup.
+- Keep failed cases, exact applicability and dataset/source identities. Fixture scores
+  are not model accuracy; a limited workflow sample is not comprehensive completion.
+- Preserve conversation-wide automatic-tracing guards. Explicit tracing exports only
+  bounded allowlisted metadata with empty inputs/outputs and no private identifiers.
+- Export failure never changes business outcomes or retries writes. Do not infer
+  remote CI, live trace delivery or broad post-tuning accuracy from local mocks.

@@ -1,0 +1,93 @@
+{
+  "comparable_metrics": {
+    "intent": {
+      "baseline": {
+        "passed": 43,
+        "applicable": 50,
+        "rate": 0.86
+      },
+      "revised": {
+        "passed": 46,
+        "applicable": 50,
+        "rate": 0.92
+      },
+      "percentage_point_change": 6.0
+    },
+    "parameters": {
+      "baseline": {
+        "passed": 30,
+        "applicable": 39,
+        "rate": 0.7692307692307693
+      },
+      "revised": {
+        "passed": 30,
+        "applicable": 39,
+        "rate": 0.7692307692307693
+      },
+      "percentage_point_change": 0.0
+    },
+    "decomposition": {
+      "baseline": {
+        "passed": 5,
+        "applicable": 8,
+        "rate": 0.625
+      },
+      "revised": {
+        "passed": 7,
+        "applicable": 8,
+        "rate": 0.875
+      },
+      "percentage_point_change": 25.0
+    },
+    "dependencies": {
+      "baseline": {
+        "passed": 7,
+        "applicable": 8,
+        "rate": 0.875
+      },
+      "revised": {
+        "passed": 7,
+        "applicable": 8,
+        "rate": 0.875
+      },
+      "percentage_point_change": 0.0
+    }
+  },
+  "task_parameters": {
+    "baseline": "NOT_TESTED",
+    "revised": {
+      "passed": 3,
+      "applicable": 8,
+      "rate": 0.375
+    }
+  },
+  "complete_case_conjunction": {
+    "baseline": {
+      "passed": 34,
+      "applicable": 50,
+      "rate": 0.68
+    },
+    "revised": {
+      "passed": 34,
+      "applicable": 50,
+      "rate": 0.68
+    },
+    "directly_comparable": false,
+    "reason": "Revised case conjunction includes task_parameters, unavailable in the historical baseline."
+  },
+  "baseline_common_conjunction": {
+    "baseline_passed": 34,
+    "revised_passed": 36,
+    "applicable": 50,
+    "percentage_point_change": 4.0
+  },
+  "baseline_provenance_limitation": "Original file hash was recorded at completion while an event-title follow-up fixture changed; initial extraction inputs were unchanged. No exact initial full-turn snapshot is asserted.",
+  "inspected_paraphrases": "Nine previously inspected cases; not an untouched holdout.",
+  "unique_initial_strings": 40,
+  "additional_attempts": {
+    "authorized": 60,
+    "extraction_attempts": 50,
+    "workflow_attempts": 10,
+    "remaining": 0
+  }
+}

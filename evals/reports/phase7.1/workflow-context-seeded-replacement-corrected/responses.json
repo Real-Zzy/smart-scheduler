@@ -1,0 +1,117 @@
+[
+  [
+    {
+      "status": "ready",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": null,
+      "slots": [],
+      "bookings": [
+        {
+          "start": "2030-01-08T13:00:00+00:00",
+          "end": "2030-01-08T13:30:00+00:00",
+          "status": "accepted",
+          "previous_uid_present": false,
+          "guests": []
+        }
+      ]
+    },
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": {
+        "operation": "reschedule",
+        "parameters": {
+          "start": "2030-01-08T14:00:00Z",
+          "reason": "Requested by account owner",
+          "duration": 30
+        },
+        "original": {
+          "end": "2030-01-08T13:30:00Z",
+          "start": "2030-01-08T13:00:00Z",
+          "title": "Synthetic test meeting",
+          "guests": [],
+          "status": "accepted",
+          "attendees": [
+            {
+              "name": "Synthetic Person",
+              "email": "person@example.com",
+              "timezone": "UTC"
+            }
+          ]
+        },
+        "timezone": "UTC",
+        "expires_at": "2030-01-07T08:10:00+00:00"
+      },
+      "daily_summary": null,
+      "slots": [],
+      "bookings": []
+    },
+    {
+      "status": "completed",
+      "action_state": "SUCCEEDED",
+      "booking_status": "accepted",
+      "preview": null,
+      "daily_summary": null,
+      "slots": [],
+      "bookings": [
+        {
+          "start": "2030-01-08T14:00:00+00:00",
+          "end": "2030-01-08T14:30:00+00:00",
+          "status": "accepted",
+          "previous_uid_present": true,
+          "guests": []
+        }
+      ]
+    },
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": {
+        "operation": "cancel",
+        "parameters": {
+          "reason": "Requested by account owner"
+        },
+        "original": {
+          "end": "2030-01-08T14:30:00Z",
+          "start": "2030-01-08T14:00:00Z",
+          "title": "Synthetic test meeting",
+          "guests": [],
+          "status": "accepted",
+          "attendees": [
+            {
+              "name": "Synthetic Person",
+              "email": "person@example.com",
+              "timezone": "UTC"
+            }
+          ]
+        },
+        "timezone": "UTC",
+        "expires_at": "2030-01-07T08:10:00+00:00"
+      },
+      "daily_summary": null,
+      "slots": [],
+      "bookings": []
+    },
+    {
+      "status": "completed",
+      "action_state": "SUCCEEDED",
+      "booking_status": "cancelled",
+      "preview": null,
+      "daily_summary": null,
+      "slots": [],
+      "bookings": [
+        {
+          "start": "2030-01-08T14:00:00+00:00",
+          "end": "2030-01-08T14:30:00+00:00",
+          "status": "cancelled",
+          "previous_uid_present": true,
+          "guests": []
+        }
+      ]
+    }
+  ]
+]

@@ -1,0 +1,42 @@
+{
+  "context-seeded-replacement": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "list",
+        "parameters": {
+          "temporal": {
+            "day": "tomorrow",
+            "timezone": "UTC"
+          }
+        }
+      }
+    },
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          },
+          "reference": {
+            "ordinal": 1
+          }
+        }
+      }
+    },
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "pronoun": true
+          }
+        }
+      }
+    }
+  ]
+}

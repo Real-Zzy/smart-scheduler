@@ -1,0 +1,20 @@
+{
+  "ambiguous-clock-final": [
+    {
+      "active_intent": null,
+      "typed": {
+        "intent": "book",
+        "parameters": {
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "14:00",
+            "timezone": "UTC"
+          }
+        }
+      }
+    }
+  ]
+}

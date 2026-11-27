@@ -164,6 +164,11 @@ async def test_conversation_disables_environment_enabled_private_tracing(monkeyp
 
     monkeypatch.setenv("LANGSMITH_TRACING", "true")
     service = object.__new__(ConversationService)
+    from app.domain.enums import Mode
+    from app.runtime.observability import Observability
+
+    service.mode = Mode.MOCK
+    service.observability = Observability()
 
     async def run(*args):
         assert get_tracing_context()["enabled"] is False

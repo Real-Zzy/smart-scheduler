@@ -1,0 +1,200 @@
+[
+  [
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": null,
+      "slots": [
+        {
+          "recommendation": {
+            "score": 0.979167,
+            "factors": {
+              "earlier": 1.0,
+              "buffer": 1.0,
+              "fragmentation": 0.9375
+            },
+            "explanation": "Preserves a 450-minute unallocated work interval among known bookings. Earliest provider-returned suitable slot.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "1",
+          "ordinal": 1,
+          "start": "2030-01-08T09:00:00+00:00",
+          "end": "2030-01-08T09:30:00+00:00",
+          "timezone": "UTC"
+        },
+        {
+          "recommendation": {
+            "score": 0.94375,
+            "factors": {
+              "earlier": 0.9,
+              "buffer": 1.0,
+              "fragmentation": 0.90625
+            },
+            "explanation": "Preserves a 435-minute unallocated work interval among known bookings.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "2",
+          "ordinal": 2,
+          "start": "2030-01-08T09:15:00+00:00",
+          "end": "2030-01-08T09:45:00+00:00",
+          "timezone": "UTC"
+        },
+        {
+          "recommendation": {
+            "score": 0.908333,
+            "factors": {
+              "earlier": 0.8,
+              "buffer": 1.0,
+              "fragmentation": 0.875
+            },
+            "explanation": "Preserves a 420-minute unallocated work interval among known bookings.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "3",
+          "ordinal": 3,
+          "start": "2030-01-08T09:30:00+00:00",
+          "end": "2030-01-08T10:00:00+00:00",
+          "timezone": "UTC"
+        }
+      ],
+      "bookings": []
+    },
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": {
+        "operation": "book",
+        "parameters": {
+          "start": "2030-01-08T09:15:00Z",
+          "fields": {},
+          "guests": [],
+          "attendee": {
+            "name": "Synthetic Person",
+            "email": "person@example.com",
+            "timezone": "UTC"
+          },
+          "duration": 30
+        },
+        "original": null,
+        "timezone": "UTC",
+        "expires_at": "2030-01-07T08:10:00+00:00"
+      },
+      "daily_summary": null,
+      "slots": [],
+      "bookings": []
+    },
+    {
+      "status": "ready",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": null,
+      "slots": [],
+      "bookings": []
+    },
+    {
+      "status": "clarification_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": null,
+      "slots": [
+        {
+          "recommendation": {
+            "score": 0.9125,
+            "factors": {
+              "earlier": 1.0,
+              "preference": 1.0,
+              "buffer": 1.0,
+              "fragmentation": 0.5625
+            },
+            "explanation": "Matches your flexible afternoon preference. Preserves a 270-minute unallocated work interval among known bookings. Earliest provider-returned suitable slot.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "1",
+          "ordinal": 1,
+          "start": "2030-01-08T12:00:00+00:00",
+          "end": "2030-01-08T12:30:00+00:00",
+          "timezone": "UTC"
+        },
+        {
+          "recommendation": {
+            "score": 0.897917,
+            "factors": {
+              "earlier": 0.944444,
+              "preference": 1.0,
+              "buffer": 1.0,
+              "fragmentation": 0.53125
+            },
+            "explanation": "Matches your flexible afternoon preference. Preserves a 255-minute unallocated work interval among known bookings.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "2",
+          "ordinal": 2,
+          "start": "2030-01-08T12:15:00+00:00",
+          "end": "2030-01-08T12:45:00+00:00",
+          "timezone": "UTC"
+        },
+        {
+          "recommendation": {
+            "score": 0.883333,
+            "factors": {
+              "earlier": 0.888889,
+              "preference": 1.0,
+              "buffer": 1.0,
+              "fragmentation": 0.5
+            },
+            "explanation": "Matches your flexible afternoon preference. Preserves a 240-minute unallocated work interval among known bookings.",
+            "limitations": [
+              "Known booking gaps do not establish external calendar availability."
+            ]
+          },
+          "candidate_id": "3",
+          "ordinal": 3,
+          "start": "2030-01-08T12:30:00+00:00",
+          "end": "2030-01-08T13:00:00+00:00",
+          "timezone": "UTC"
+        }
+      ],
+      "bookings": []
+    },
+    {
+      "status": "confirmation_required",
+      "action_state": null,
+      "booking_status": null,
+      "preview": {
+        "operation": "book",
+        "parameters": {
+          "start": "2030-01-08T12:00:00Z",
+          "fields": {},
+          "guests": [],
+          "attendee": {
+            "name": "Synthetic Person",
+            "email": "person@example.com",
+            "timezone": "UTC"
+          },
+          "duration": 30
+        },
+        "original": null,
+        "timezone": "UTC",
+        "expires_at": "2030-01-07T08:10:00+00:00"
+      },
+      "daily_summary": null,
+      "slots": [],
+      "bookings": []
+    }
+  ]
+]

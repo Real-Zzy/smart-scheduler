@@ -1,0 +1,59 @@
+[
+  [
+    {
+      "status": "ready",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": null,
+      "slots": [],
+      "bookings": [
+        {
+          "start": "2030-01-08T13:00:00+00:00",
+          "end": "2030-01-08T13:30:00+00:00",
+          "status": "accepted",
+          "previous_uid_present": false,
+          "guests": []
+        }
+      ]
+    },
+    {
+      "status": "ready",
+      "action_state": null,
+      "booking_status": null,
+      "preview": null,
+      "daily_summary": {
+        "day": "2030-01-08",
+        "timezone": "UTC",
+        "complete": true,
+        "limitation": null,
+        "meeting_count": 1,
+        "upcoming_count": 1,
+        "completed_count": 0,
+        "pending_count": 0,
+        "scheduled_minutes": 30.0,
+        "occupied_minutes": 30.0,
+        "working_occupied_minutes": 30.0,
+        "working_start": "2030-01-08T09:00:00Z",
+        "working_end": "2030-01-08T17:00:00Z",
+        "unallocated": [
+          {
+            "start": "2030-01-08T09:00:00Z",
+            "end": "2030-01-08T13:00:00Z"
+          },
+          {
+            "start": "2030-01-08T13:30:00Z",
+            "end": "2030-01-08T17:00:00Z"
+          }
+        ],
+        "longest_unallocated_minutes": 240.0,
+        "overlaps": [],
+        "earliest_start": "2030-01-08T13:00:00Z",
+        "latest_end": "2030-01-08T13:30:00Z",
+        "notice": "Unallocated time reflects known bookings, not verified external calendar availability."
+      },
+      "slots": [],
+      "bookings": []
+    }
+  ]
+]

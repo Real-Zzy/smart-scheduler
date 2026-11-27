@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     cal_api_base_url: str = "https://api.cal.com/v2"
     openai_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
     openai_model: str = ""
+    calpilot_sanitized_tracing: bool = False
     langsmith_tracing: bool = False
     langsmith_api_key: SecretStr = Field(default=SecretStr(""), repr=False)
     langsmith_project: str = "calpilot-local"

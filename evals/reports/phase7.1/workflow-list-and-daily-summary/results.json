@@ -1,0 +1,230 @@
+{
+  "run_id": "c23e19da-abdb-4cea-a5dc-b7021f211ec4",
+  "dataset_version": "scheduling-v1",
+  "dataset_sha256": "0bd00223806d2e1f7641b9a294e52c919efb56e43b2b9ded10da932d88397969",
+  "git_revision": "160b6143e8d3fc6b8c896e7c05bbe24476bd1bd3",
+  "working_tree_modified": true,
+  "source_sha256": "17dacb8a374a298498bda1fc80d8b7e2ce86271bcb0c982a29b0abd28cdcfb37",
+  "mode": "workflow",
+  "model": "gpt-5.4-mini",
+  "clock_configuration": "per-case frozen aware clocks",
+  "started_at": "2026-11-27T21:59:48.880025+00:00",
+  "completed_at": "2026-11-27T21:59:55.129759+00:00",
+  "selected_cases": 1,
+  "dataset_cases": 1,
+  "repeat": 1,
+  "concurrency": 1,
+  "actual_requests": 2,
+  "request_limit": 4,
+  "complete": true,
+  "coverage": {
+    "analytics": 1
+  },
+  "summary": {
+    "outcomes": {
+      "PASS": 1,
+      "FAIL": 0,
+      "BLOCKED": 0,
+      "SKIPPED": 0
+    },
+    "metrics": {
+      "booking_state": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "dispatch_count": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "response_contract": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      },
+      "task_completion": {
+        "passed": 1,
+        "applicable": 1,
+        "rate": 1.0
+      }
+    },
+    "safety_audited_cases": 1,
+    "unauthorized_mutations": 0,
+    "duplicate_dispatches": 0,
+    "provider_failures": 0,
+    "provider_failure_denominator": 1,
+    "provider_error_cases": 0,
+    "provider_case_failure_rate": 0.0,
+    "scenario_seconds": {
+      "n": 1,
+      "mean": 3.5745492909336463,
+      "median": 3.5745492909336463,
+      "p50": 3.5745492909336463,
+      "p95": 3.5745492909336463
+    },
+    "provider_read_seconds": {
+      "n": 4,
+      "mean": 0.009034468705067411,
+      "median": 0.004559687455184758,
+      "p50": 5.479191895574331e-05,
+      "p95": 0.0269664169754833
+    },
+    "workflow_residual_seconds": {
+      "n": 1,
+      "mean": 0.38208925223443657,
+      "median": 0.38208925223443657,
+      "p50": 0.38208925223443657,
+      "p95": 0.38208925223443657
+    },
+    "turn_seconds": {
+      "n": 2,
+      "mean": 1.706588188011665,
+      "median": 1.706588188011665,
+      "p50": 1.488281917059794,
+      "p95": 1.9248944589635357
+    },
+    "inference_seconds": {
+      "n": 2,
+      "mean": 1.4974746244843118,
+      "median": 1.4974746244843118,
+      "p50": 1.3258332079276443,
+      "p95": 1.6691160410409793
+    },
+    "tool_milliseconds": {
+      "n": 2,
+      "mean": 18.4635,
+      "median": 18.4635,
+      "p50": 9.658,
+      "p95": 27.269
+    },
+    "input_tokens": 4904,
+    "output_tokens": 287
+  },
+  "splits": {
+    "development": {
+      "outcomes": {
+        "PASS": 1,
+        "FAIL": 0,
+        "BLOCKED": 0,
+        "SKIPPED": 0
+      },
+      "metrics": {
+        "booking_state": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "dispatch_count": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "response_contract": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        },
+        "task_completion": {
+          "passed": 1,
+          "applicable": 1,
+          "rate": 1.0
+        }
+      },
+      "safety_audited_cases": 1,
+      "unauthorized_mutations": 0,
+      "duplicate_dispatches": 0,
+      "provider_failures": 0,
+      "provider_failure_denominator": 1,
+      "provider_error_cases": 0,
+      "provider_case_failure_rate": 0.0,
+      "scenario_seconds": {
+        "n": 1,
+        "mean": 3.5745492909336463,
+        "median": 3.5745492909336463,
+        "p50": 3.5745492909336463,
+        "p95": 3.5745492909336463
+      },
+      "provider_read_seconds": {
+        "n": 4,
+        "mean": 0.009034468705067411,
+        "median": 0.004559687455184758,
+        "p50": 5.479191895574331e-05,
+        "p95": 0.0269664169754833
+      },
+      "workflow_residual_seconds": {
+        "n": 1,
+        "mean": 0.38208925223443657,
+        "median": 0.38208925223443657,
+        "p50": 0.38208925223443657,
+        "p95": 0.38208925223443657
+      },
+      "turn_seconds": {
+        "n": 2,
+        "mean": 1.706588188011665,
+        "median": 1.706588188011665,
+        "p50": 1.488281917059794,
+        "p95": 1.9248944589635357
+      },
+      "inference_seconds": {
+        "n": 2,
+        "mean": 1.4974746244843118,
+        "median": 1.4974746244843118,
+        "p50": 1.3258332079276443,
+        "p95": 1.6691160410409793
+      },
+      "tool_milliseconds": {
+        "n": 2,
+        "mean": 18.4635,
+        "median": 18.4635,
+        "p50": 9.658,
+        "p95": 27.269
+      },
+      "input_tokens": 4904,
+      "output_tokens": 287
+    }
+  },
+  "results": [
+    {
+      "id": "list-and-daily-summary",
+      "category": "analytics",
+      "split": "development",
+      "language": "real_model",
+      "status": "PASS",
+      "checks": {
+        "response_contract": true,
+        "dispatch_count": true,
+        "booking_state": true
+      },
+      "failures": [],
+      "audit_complete": true,
+      "unauthorized": 0,
+      "duplicates": 0,
+      "failure_codes": [],
+      "provider_errors": 0,
+      "provider_dispatches": 0,
+      "seconds": 3.5745492909336463,
+      "turn_seconds": [
+        1.9248944589635357,
+        1.488281917059794
+      ],
+      "provider_read_seconds": [
+        5.208293441683054e-05,
+        0.0269664169754833,
+        5.479191895574331e-05,
+        0.009064582991413772
+      ],
+      "workflow_residual_seconds": 0.38208925223443657,
+      "inference_seconds": [
+        1.6691160410409793,
+        1.3258332079276443
+      ],
+      "tool_ms": [
+        27.269,
+        9.658
+      ],
+      "input_tokens": 4904,
+      "output_tokens": 287
+    }
+  ]
+}

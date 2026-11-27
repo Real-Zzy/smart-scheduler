@@ -279,3 +279,12 @@ mutation approvals, deterministic daily summaries, explainable provider-slot ran
 and primary-attendee/additional-guest contracts. No new Agent, service container or
 schema migration is introduced. See [advanced features](advanced-agent-features.md)
 and [Phase 6 results](../development/phase6-report.md) for verified scope and limits.
+
+## Phase 7 evaluation and sanitized observability
+
+The existing services now support isolated synthetic evaluation and bounded explicit
+metadata spans while automatic private tracing stays disabled. No product hybrid
+mode, schema or scheduling authorization change is introduced. See
+[evaluation and observability](evaluation-and-observability.md) and
+[Phase 7 report](../development/phase7-report.md) for actual results, model-quality
+shortfalls and pending owner-controlled verification. Phase 8 is not started.

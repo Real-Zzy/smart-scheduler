@@ -1,0 +1,161 @@
+{
+  "context-email": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "<redacted-nonexample-address>"
+          ],
+          "guests_unresolved": true,
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "alex@example.com"
+          ],
+          "guests_unresolved": false
+        }
+      },
+      "observation_order": 2,
+      "first_matching_dataset_turn": 1
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "confirm"
+      },
+      "observation_order": 3,
+      "first_matching_dataset_turn": 2
+    }
+  ],
+  "context-replacement": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "book",
+        "parameters": {
+          "guests": [
+            "<redacted-nonexample-address>",
+            "alex@example.com"
+          ],
+          "guests_unresolved": false,
+          "attendee_name": "Alex",
+          "attendee_email": "alex@example.com",
+          "duration": 30,
+          "temporal": {
+            "day": "tomorrow",
+            "time": "13:00",
+            "timezone": "UTC"
+          }
+        }
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "confirm"
+      },
+      "observation_order": 2,
+      "first_matching_dataset_turn": 1
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "reschedule",
+        "parameters": {
+          "temporal": {
+            "offset_minutes": 60,
+            "relative_to_booking": true
+          }
+        }
+      },
+      "observation_order": 3,
+      "first_matching_dataset_turn": 2
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "confirm"
+      },
+      "observation_order": 4,
+      "first_matching_dataset_turn": 1
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "cancel",
+        "parameters": {
+          "reference": {
+            "text": "<redacted>",
+            "pronoun": true
+          }
+        }
+      },
+      "observation_order": 5,
+      "first_matching_dataset_turn": 4
+    },
+    {
+      "active_intent": "book",
+      "typed_output": {
+        "intent": "confirm"
+      },
+      "observation_order": 6,
+      "first_matching_dataset_turn": 1
+    }
+  ],
+  "plan-freed": [
+    {
+      "active_intent": null,
+      "typed_output": {
+        "intent": "unsupported",
+        "multiple_operations": true,
+        "tasks": [
+          {
+            "intent": "cancel",
+            "parameters": {
+              "attendee_name": "Alex",
+              "reference": {
+                "attendee": "Alex"
+              }
+            }
+          },
+          {
+            "intent": "book",
+            "parameters": {
+              "guests": [
+                "sarah@example.com"
+              ],
+              "guests_unresolved": false,
+              "attendee_name": "Sarah",
+              "attendee_email": "sarah@example.com",
+              "duration": 30
+            },
+            "depends_on": [
+              0
+            ],
+            "use_freed_time": true
+          }
+        ],
+        "target_task": 1
+      },
+      "observation_order": 1,
+      "first_matching_dataset_turn": 0
+    }
+  ]
+}
