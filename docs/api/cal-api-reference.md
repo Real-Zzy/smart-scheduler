@@ -5,7 +5,10 @@
 Reviewed official API v2 docs on **2026-11-25** via the documentation browser.
 Contracts here are documentation-derived; owner-reported account verification
 was recorded on **2026-11-26** for profile, event types, an empty booking list and
-slots. This does not verify every documented variant or error behavior. See the
+slots. Owner-supplied final Phase 2 evidence additionally verifies the controlled
+create/retrieve/reschedule/cancel lifecycle. This does not verify every documented
+variant or error behavior. Numeric success codes in the contract table below are
+documentation-derived, not observed mutation HTTP codes. See the
 [verification report](cal-api-verification.md). Base URL: `https://api.cal.com/v2`.
 Use HTTPS and server-only `Authorization: Bearer <CAL_API_KEY>`. Create a key under
 Cal.com Settings > Security; restrict its access and lifetime where available.
@@ -42,7 +45,7 @@ booking fields, location options, duration options and verification requirements
 from the selected event type; do not treat the minimal request as universally
 sufficient. Use `bookingFieldsResponses` for required custom fields. Optional
 `guests` is a list of guest emails, not proof of universal multi-attendee support.
-Phase 2 must inspect nested attendee and event-type schemas before enabling writes.
+Phase 2 inspects nested attendee and event-type schemas before enabling writes.
 
 ## Representative structures
 
@@ -129,9 +132,79 @@ is safe. See [ADR 0006](../adr/0006-idempotency-and-reconciliation.md).
 
 Use endpoint-specific versions, current event type `lengthInMinutes` fields and
 cursor-based booking pagination. These are adapter-level adjustments within the
-approved architecture, not changes to the stack. Pin contracts and validate against
-the actual account in Phase 2. The owner-reported Phase 0 run verified the
-applicable account reads, including a valid empty booking list. Booking-detail
-retrieval has no available UID and is deferred to Phase 2 with live mutation
-verification. Broader permission behavior, nonempty booking schemas, empty-slot
-causes, rate-limit headers and mutation lifecycle remain unverified.
+approved architecture, not changes to the stack. The earlier read runs verified
+profile, event types, an empty booking list and slots. Owner-supplied final Phase 2
+evidence closes detail and mutation lifecycle verification for an ordinary
+30-minute booking. Broader permission behavior, other booking variants, empty-slot
+causes and rate-limit headers remain unverified.
+
+## Phase 2 implementation and contract recheck (2026-11-26)
+
+All eight official method/path contracts were reconfirmed. Version mapping remains
+unchanged. Booking inputs use eventTypeId, start, attendee and optional
+lengthInMinutes/bookingFieldsResponses. Creation and rescheduling send
+lengthInMinutes only for event types with lengthInMinutesOptions; a live
+single-length event type returned HTTP 400 when it was sent. The adapter requests
+slot format=range to validate both boundaries. Required event type custom field
+slugs are distinguished from system field discriminators in the 2026-06-12 schema.
+Hidden required fields such as the default title are filled by Cal.com, and name
+and email come from the attendee, so neither blocks support. OwnerId is used for the
+ordinary event ownership check. A missing profile timezone uses the validated
+configuration fallback; missing identity never does.
+
+The supported write subset is ordinary individual, non-recurring/non-seated event
+types without payment, instant-meeting or email-code requirements. Supported
+alternative durations and required scalar custom fields are validated. Required
+unsupported system fields, group scheduling and unsupported variants are rejected
+rather than guessed. Provider-side rules such as calendar configuration, booking
+windows and field choices can still produce a normalized known rejection after
+fresh availability. No availability-bypass flags are sent.
+
+BookingService walks cursor pages with one status per request, a total page budget,
+repeated-cursor protection, UID deduplication and deterministic ordering. It does
+not forward afterStart/beforeEnd because those can exclude bookings overlapping a
+requested half-open interval. It filters start < window.end and end > window.start
+locally. Limits/errors after partial retrieval produce complete=false with an
+explicit limitation. Upcoming/recurring/unconfirmed filters have documented
+NOW-minus-one-hour anchors; arbitrary-window overlap with those filters is flagged
+incomplete via provider_status_anchor. Omit status filters for a bounded all-status
+walk when overlap completeness is required; reaching the page cap remains partial.
+
+CalClient permits up to two retries for transient safe GET failures within a
+30-second total budget, exponential jitter, explicit connection/read/write/pool
+timeouts and supported Retry-After seconds/date handling. It never shortens a
+Retry-After to fit the budget. Invalid/auth/permission/known non-transient failures
+are not retried. Redirects and proxy environment inheritance are disabled. The
+configured trusted HTTPS host and /v2 prefix are fixed; path UIDs are validated.
+
+HTTP 400 remains a generic known InvalidRequest unless application validation
+already establishes a conflict; the adapter does not infer conflict from unstable
+message text or assume all conflicts are 409. Unknown 4xx failures remain distinct
+ProviderRejected errors. Mutation timeouts, interruption, redirects, 408/5xx or malformed
+success responses are UncertainMutation and become durable UNKNOWN. Raw provider
+bodies, exception details and secrets are never retained in errors/logs.
+
+Typed read responses were independently VERIFIED for profile, event types, an
+empty booking list and slots. Owner-supplied terminal evidence now verifies the
+ordinary live lifecycle, including nonempty detail parsing. All eight required
+endpoint contracts have been exercised against the real provider across the
+earlier reads and that lifecycle. Mutation HTTP codes were not supplied and must
+not be inferred from documented success codes. See
+[verification](cal-api-verification.md) and the
+[Phase 2 report](../development/phase2-report.md).
+
+## Experimentally verified rescheduling behavior
+
+In the owner-approved live lifecycle, rescheduling returned a different UID:
+original_booking_uid became replacement_booking_uid. Retrieval of the replacement
+confirmed the expected new start/end, accepted status and a previous-UID relationship
+to original_booking_uid. Subsequent cancellation targeted replacement_booking_uid,
+and final retrieval confirmed cancelled status. These are owner-supplied actual
+observations for this ordinary event, not a guarantee that every reschedule changes
+UID or that every provider variant behaves identically.
+
+Future conversational context must use the latest verified booking UID after
+rescheduling for subsequent retrieval, cancellation or rescheduling. Preserve
+previous-UID linkage for audit/history rather than continuing to target the old UID.
+A malformed or unverifiable result remains uncertain under the existing policy;
+never guess a replacement UID or automatically retry a write.

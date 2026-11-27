@@ -13,6 +13,7 @@ COPY --from=builder --chown=calpilot:calpilot /app/.venv /app/.venv
 COPY --chown=calpilot:calpilot backend/app /app/backend/app
 COPY --chown=calpilot:calpilot backend/migrations /app/backend/migrations
 COPY --chown=calpilot:calpilot backend/alembic.ini /app/backend/alembic.ini
+COPY --chown=calpilot:calpilot scripts/smoke_cal_lifecycle.py /app/scripts/smoke_cal_lifecycle.py
 ENV PATH="/app/.venv/bin:$PATH" PYTHONPATH=/app/backend PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 USER calpilot
 EXPOSE 8000

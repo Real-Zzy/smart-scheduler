@@ -90,6 +90,42 @@ critical authorization still belongs to PostgreSQL. Full operating instructions,
 actual validation limits and acceptance status are in the
 [Phase 1 report](../development/phase1-report.md).
 
+## Phase 2 implementation boundaries
+
+CalClient owns a single reusable HTTPX client and a finite, host-pinned operation
+map. LiveCalProvider validates external envelopes and normalizes them to immutable
+application contracts. MockCalProvider implements the same port with synthetic
+Redis state and compare-and-set mutation conflict protection. Selection and
+lifecycle are centralized in Resources.scheduling. No mock LLM, production graph,
+OpenAI client or public mutation HTTP endpoint is added.
+
+Account/EventType/Booking/Availability services validate actual IDs, supported
+constraints and mode/account identity. Cancellation reuses Booking retrieval and
+supported event validation; Reschedule reuses Booking and fresh Availability,
+including bookingUidToReschedule. Event/profile caches are scoped by mode, session
+and account. Write validation bypasses caches; availability is always queried fresh
+in this phase. See [API contracts](../api/cal-api-reference.md) for pagination,
+status-anchor limitations and supported event variants.
+
+The minimal MutationExecutionService implements the approved Action Controller
+boundary for deterministic services, without conversational consent interpretation.
+Session-bound preparation persists immutable payload/identity. Trusted interactive
+approval confirms that durable action. One PostgreSQL conditional claim commits
+before revalidation, a durable dispatch-intent attempt, and provider mutation.
+No transaction spans user input or network execution. Audit data is allowlisted;
+known rejection/non-dispatch is FAILED, uncertain external results are UNKNOWN.
+Stale EXECUTING records remain non-reclaimable. The existing state machine and
+schema are reused without rewriting revision 0001.
+
+Phase 2 is accepted following local tests and owner-supplied evidence of the
+separately approved live lifecycle, including replacement UID linkage and final
+cancellation. Future conversational context must adopt the latest verified booking
+UID after rescheduling before subsequent reads or mutations. The
+[Phase 2 report](../development/phase2-report.md) distinguishes the evidence sources.
+Phase 3 is ready for separate authorization and has not started.
+All sixteen diagrams below remain canonical target architecture; future Agent/UI
+features shown in them remain unimplemented.
+
 ## Diagram 1 — System Context
 
 ```mermaid

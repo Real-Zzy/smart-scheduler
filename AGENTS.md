@@ -4,9 +4,10 @@
 
 Read [canonical architecture](docs/architecture/system-architecture.md), relevant
 [ADRs](docs/adr/0001-modular-monolith.md), [requirements](docs/development/requirements.md)
-and [roadmap](docs/development/roadmap.md). Phases 0 and 1 are accepted; Phase 2 has not started. Remain within Phase 1
-maintenance/verification until further instruction. See docs/development/phase1-report.md
-for real infrastructure acceptance evidence.
+and [roadmap](docs/development/roadmap.md). Phases 0, 1 and 2 are accepted.
+Read docs/development/phase2-report.md for independently executed local checks and
+owner-supplied, separately approved live lifecycle evidence. Phase 3 is ready for
+separate authorization, but has not started. Do not start Phase 3 in this update.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -73,6 +74,26 @@ under a PostgreSQL advisory lock before launching Uvicorn.
 Use Conventional Commits: `type(scope): concise imperative description`; examples
 include `docs(architecture): record action authorization` and
 `test(api): cover rate limiting`. Commit only when the user requests it.
+
+## Phase 2 integration boundaries
+
+- Select providers centrally with Resources.scheduling.for_session; never fall back
+  between live and mock. Mutation services must be bound to the owning session.
+- Use the shared finite CalClient operation map, per-endpoint versions, typed
+  transport/domain contracts and bounded read retries. Never retry uncertain writes.
+- Use MutationExecutionService for application writes. Commit the authoritative
+  claim before fresh provider checks and HTTP; never hold a transaction across input
+  or external requests. Preserve UNKNOWN and durable dispatch intent after crashes.
+- Provider mutation methods are internal integration ports, never unrestricted Agent
+  tools or public APIs. Read-only service instances cannot execute unbound actions.
+- Mock scheduler state uses only calpilot:mock:scheduler:<session-UUID>, with atomic
+  compare-and-set. Mock/live catalog caches include mode/session/account identity.
+- Existing revision 0001 and the root lockfile remain unchanged in Phase 2. Any future
+  schema change requires a new migration. Do not create a live bookings mirror.
+- scripts/smoke_cal_lifecycle.py is an owner-run interactive diagnostic. Implementing
+  Phase 2 never authorizes live writes. Require explicit opt-in, designated test
+  attendee/event type and a terminal approval for every mutation. Never pipe approval
+  or perform hidden cleanup. Record live results separately from mock tests.
 
 ## Definition of done
 

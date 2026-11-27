@@ -45,4 +45,11 @@ test-integration:
 compose-check:
 	docker compose config --quiet
 build:
-	docker build -f backend/Dockerfile -t calpilot-backend:phase1 .
+	docker build -f backend/Dockerfile -t calpilot-backend:local .
+
+.PHONY: test-scheduling smoke-cal-lifecycle
+test-scheduling:
+	uv run --locked pytest backend/tests/unit/scheduling
+# Interactive only; pass owner-approved flags with ARGS. Never called by CI/check.
+smoke-cal-lifecycle:
+	docker compose run --rm --no-deps -it backend python /app/scripts/smoke_cal_lifecycle.py $(ARGS)

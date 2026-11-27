@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 
 from app.core.config import Settings
 from app.db.database import Database
+from app.services.scheduling import SchedulingFactory
 
 
 class HealthResources(Protocol):
@@ -28,6 +29,7 @@ class Resources:
             socket_timeout=settings.http_timeout_seconds,
             socket_connect_timeout=settings.http_timeout_seconds,
         )
+        self.scheduling = SchedulingFactory(settings, self.redis, self.database.sessions)
         self.checkpointer = AsyncRedisSaver(
             redis_client=self.redis,
             checkpoint_prefix="calpilot:checkpoint",
@@ -51,9 +53,12 @@ class Resources:
 
     async def close(self) -> None:
         try:
-            await self.redis.aclose()
+            await self.scheduling.close()
         finally:
-            await self.database.close()
+            try:
+                await self.redis.aclose()
+            finally:
+                await self.database.close()
 
 
 @asynccontextmanager

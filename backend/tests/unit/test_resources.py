@@ -25,6 +25,8 @@ async def test_unavailable_checkpoint_does_not_leak_resources(monkeypatch):
 
 async def test_cleanup_disposes_database_even_if_redis_close_fails():
     resources = object.__new__(Resources)
+    resources.scheduling = MagicMock()
+    resources.scheduling.close = AsyncMock()
     resources.redis = MagicMock()
     resources.redis.aclose = AsyncMock(side_effect=RuntimeError("close failed"))
     resources.database = MagicMock()

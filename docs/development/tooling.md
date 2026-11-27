@@ -131,3 +131,74 @@ or scheduling data. Secret-pattern checks complement human review and ignore rul
 Optional `make hooks` installs the existing locked pre-commit checks. All sixteen
 canonical Mermaid diagrams are retained; their syntax was checked in Phase 0,
 while visual rendering remains NOT_TESTED. Phase 1 does not claim a new visual check.
+
+## Phase 2 scheduling operation guide
+
+No dependency versions, root lock entries, infrastructure images or frozen
+revision 0001 were changed for Phase 2. The existing Make/CI jobs automatically
+include nested scheduling unit tests and real-service lifecycle/safety tests.
+`make build` now tags the current source as calpilot-backend:local instead of
+mislabeling it as Phase 1. The image includes only the explicitly selected lifecycle
+script, not arbitrary local scripts, secrets or verification responses.
+
+SchedulingProvider is a finite typed port. CalClient owns shared HTTPX connections;
+LiveCalProvider maps minimal external schemas to immutable internal contracts.
+Resources.scheduling.for_session centralizes provider/service injection. The
+factory creates no live client in Mock Mode and closes the live pool on shutdown.
+Account/EventType caches use mode/session/account identity with 60/120-second TTLs.
+Mutation validation always refreshes them; slot queries are always fresh in this
+phase. No error falls back across modes.
+
+MutationExecutionService requires a server-selected session binding. It prepares
+an immutable typed operation and account/original-booking snapshot. The trusted
+terminal adapter previews that payload/hash/expiry and confirms the exact action;
+a generic confirmed boolean is not an application authorization interface. Rejection
+records REJECTED. Execution validates durable identity/mode/hash/expiry, commits
+the conditional PostgreSQL claim, revalidates fresh facts, persists a correlated
+dispatch-intent attempt, then makes one provider mutation outside all transactions.
+A known pre-dispatch failure records FAILED without a write. Uncertain external
+outcomes become UNKNOWN. A crash leaves a non-reclaimable EXECUTING action for
+future reconciliation. Results/audit metadata are allowlisted; success preserves
+Cal.com accepted/pending status rather than inventing confirmation.
+
+The mock scheduler uses calpilot:mock:scheduler:<session-UUID>, separate from live
+catalog/runtime caches. It is persistent in the existing Redis store until explicit
+per-session reset or operator removal; catalog TTL does not expire scheduling state.
+Its initial booking set is empty, profile is synthetic, three event types include
+multiple durations and an unsupported variant, and available windows are generated
+relative to the clock. UTC weekdays 09:00–17:00 with quarter-hour starts are synthetic
+rules, not inferred real availability. Atomic compare-and-set prevents conflicting
+mock reservations without a second database. Reschedule links old/new UIDs, and
+cancellation releases the corresponding mock time. No mock LLM exists yet.
+
+Use `make test-scheduling` for external HTTP contract, pagination, time and diagnostic
+unit tests; `make test-integration` runs real database and Redis scheduling tests.
+No automated command invokes live mutations. The existing `make verify-api` remains
+read-only. Live account/provider/schema evidence and mock tests are reported separately.
+
+The owner-run `make smoke-cal-lifecycle ARGS='...'` is a separate interactive Docker
+command. Supply --mutate, a real approved --event-type-id, --attendee-name and
+--attendee-email, plus --timezone/--duration as appropriate. See README for the exact
+template. Backend infrastructure and migrations must be ready. The diagnostic
+uses the same typed settings but validates only its required PostgreSQL/Cal.com
+secrets, with no unused OpenAI dependency; normal application Live settings retain
+their existing requirements. The diagnostic forces Live Mode explicitly after
+opt-in, selects actual slots and requires three independent terminal approvals.
+It rejects piped input. No implicit approval, external retry or hidden cleanup is
+allowed. If a booking may remain active, inspect Cal.com and durable actions and
+obtain separate authorization for further cleanup. Do not commit private previews.
+
+Time primitives use IANA zoneinfo, aware UTC transport/comparison, explicit
+ambiguous-time folds and rejection of nonexistent wall times. Natural-language
+phrases and contextual booking resolution remain Phase 3 work. Listing semantics,
+read retry budgets, supported event variants and provider limitations are detailed
+in the API reference and Phase 2 report. No public scheduling/confirmation HTTP
+API, production Agent graph, OpenAI call or advanced reconciliation is introduced.
+
+The owner-supplied live lifecycle is now VERIFIED with three independent action
+approvals and final cancelled status; it was not rerun during the acceptance
+documentation update. All eight required endpoint contracts have live evidence
+across earlier reads and that lifecycle. Follow the latest verified booking UID
+after rescheduling, including in future conversational context. Selected-timezone
+slot display and an explicit structured rescheduling success event are minor
+future presentation improvements, not Phase 2 blockers.

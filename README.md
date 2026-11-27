@@ -5,20 +5,20 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phase 1 accepted (2026-11-26).** Phase 0 remains accepted.
-FastAPI health endpoints, typed configuration, async repositories, the five-table
-Alembic migration, Redis/checkpoint adapters, three-service Compose and expanded
-CI are implemented and locally verified. All 68 offline tests and 14 real
-integration tests pass; the backend image builds and all three services become
-healthy. PostgreSQL data, Redis runtime state and official checkpoints survived
-container recreation. See the [Phase 1 report](docs/development/phase1-report.md).
+**Current status: Phase 2 ACCEPTED.** Phases 0 and 1 remain accepted. The owner
+completed the live lifecycle with three separate explicit human approvals.
+The typed Cal.com adapter, deterministic scheduling services, session-isolated
+Redis mock scheduler and durable mutation boundary are implemented. Mock workflows
+use the same authorization boundary as live workflows. Live GET profile, event
+types, bookings and slots passed through the production adapter. Owner-supplied
+live evidence additionally verifies creation, detail retrieval, rescheduling to a
+replacement UID and final cancellation. All eight required endpoint contracts
+have been exercised against the real provider across those runs.
 
-Phase 2 has not started. Remote CI and visual diagram rendering remain unverified.
-
-The owner verified profile, event types, an empty booking list and slots in Phase 0.
-Booking-detail and live mutation verification remain deferred to Phase 2. Chat,
-Cal.com services, OpenAI, production Agent workflows, Action Controller, frontend
-and SSE are not implemented. No scheduling mutations run in Phase 1.
+See the [Phase 2 report](docs/development/phase2-report.md) for actual checks,
+limits and the resolved live gate. OpenAI, production Agent workflows,
+confirmation HTTP endpoints, frontend and SSE remain unimplemented. Phase 3 has
+not started. Remote CI and diagram visual rendering remain unverified.
 
 ## Architecture and approved stack
 
@@ -43,7 +43,7 @@ the frozen scope and stack, and [ADRs](docs/adr/0001-modular-monolith.md) for de
 | Observability | Structured Python logging and optional LangSmith |
 | Engineering | Docker Compose, GitHub Actions, uv, npm, Makefile, pre-commit, Conventional Commits, ADRs and Mermaid |
 
-The root lockfile now resolves the Phase 1 backend and checkpoint dependencies on
+The unchanged root lockfile resolves the backend and checkpoint dependencies on
 Python 3.13. Redis JSON/Search and AsyncRedisSaver compatibility are verified by
 real integration and container recovery checks. No frontend or OpenAI SDK is installed.
 
@@ -172,6 +172,60 @@ Consult the [API reference](docs/api/cal-api-reference.md) and
 | make verify-api | Explicit live GET-only API checks; requires local key |
 | make hooks | Install optional pre-commit hooks |
 
+## Scheduling providers and authorization
+
+`Resources.scheduling.for_session(session_id)` centrally selects the provider from
+APP_MODE. Mock Mode creates no HTTP client and stores synthetic scheduler state
+under `calpilot:mock:scheduler:<session-UUID>` in the existing Redis instance.
+It supplies weekday UTC 09:00–17:00 slots relative to an injectable clock, multiple
+durations, atomic conflict checks and replacement UIDs on reschedule. State persists
+across provider instances; its explicit reset affects only that mock session.
+
+Live Mode uses a shared host-pinned HTTPX client and the documented operation-specific
+versions. Safe GET retries are bounded; mutations are never automatically replayed.
+No API error silently falls back to mock data. Booking listing deduplicates bounded
+cursor pages and reports incomplete results; interval overlap is half-open. Some
+explicit status filters have provider time anchors, so arbitrary-window overlap
+cannot be claimed complete for those filters. See the [API reference](docs/api/cal-api-reference.md).
+
+Prepare a typed create/cancel/reschedule request through a session-bound
+`SchedulingServices.mutations` instance. Preparation persists an immutable pending
+action. Trusted human authorization confirms that exact action. Execution requires
+the approved durable record and commits the PostgreSQL claim before fresh validation
+and provider dispatch. Redis locks or a `confirmed` boolean cannot authorize a write.
+Uncertain results remain UNKNOWN and cannot be blindly retried. No public scheduling
+mutation endpoints exist. The supported initial scope is ordinary individual,
+non-recurring/non-seated events; unsupported constraints fail safely.
+
+## Owner-run live lifecycle verification
+
+The owner completed the controlled lifecycle; the test booking was verified
+cancelled. This update records that evidence without rerunning live mutations.
+Future conversational context must follow the latest verified booking UID after
+rescheduling. Any future independently authorized diagnostic must select a valid
+ordinary event type, an attendee name and email controlled by the owner, a
+supported duration and timezone. Cal.com may send notifications. Configure
+a local PostgreSQL password, ensure services/migrations are ready with `make up`,
+and run from a real interactive terminal after replacing every uppercase placeholder:
+
+```sh
+make smoke-cal-lifecycle ARGS='--mutate --event-type-id APPROVED_EVENT_TYPE_ID --attendee-name "OWNER APPROVED TEST NAME" --attendee-email OWNER_CONTROLLED_EMAIL --timezone America/New_York --duration 30'
+```
+
+The Cal-only diagnostic validates PostgreSQL and Cal.com credentials without
+requiring an unused OpenAI key. Normal application Live Mode settings retain their
+existing credential validation. The command lists actual slots, prepares the exact
+operation and requires `CONFIRM <action-id>` separately for creation, rescheduling
+and cancellation. Piped approval is rejected. It follows a verified replacement
+UID and retrieves the final status. On uncertainty or failure, it stops, reports
+possible remaining bookings and performs no hidden cleanup. Never commit operator
+previews, real attendee data or credentials. The original `make verify-api` remains
+GET-only; the new smoke command is excluded from `make check` and CI.
+
+`make test-scheduling` runs mocked external-contract/time/service tests. The existing
+`make test-integration` includes real PostgreSQL/Redis safety and mock lifecycle
+checks. Full policies and remaining limits are in [tooling](docs/development/tooling.md).
+
 ## Roadmap and limitations
 
 The [roadmap](docs/development/roadmap.md) covers Phase 0 initialization, Phase 1
@@ -181,8 +235,9 @@ and Phase 8 final delivery and demo video. Basic mutation safety is required bef
 the first Agent write in Phase 3; Phase 4 strengthens existing protection.
 
 The [Phase 0 report](docs/development/phase0-report.md) records accepted initial
-verification; the [Phase 1 report](docs/development/phase1-report.md) records current
-commands, results, acceptance statuses and infrastructure blockers. No remote CI success or live
+verification; the [Phase 1 report](docs/development/phase1-report.md) records accepted
+infrastructure evidence. The [Phase 2 report](docs/development/phase2-report.md) records
+current commands, results and remaining acceptance gates. No remote CI success or live
 API behavior is implied by local mocked tests. The current verifier reads a bounded
 first booking page; it is not the production CalClient or a complete schema validator.
 
