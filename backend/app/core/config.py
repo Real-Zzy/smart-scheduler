@@ -25,6 +25,9 @@ class ConfigurationError(Exception):
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
+    web_origins: str = (
+        "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
+    )
     app_mode: Mode = Mode.MOCK
     app_env: Environment = Environment.DEVELOPMENT
     postgres_host: str = "localhost"

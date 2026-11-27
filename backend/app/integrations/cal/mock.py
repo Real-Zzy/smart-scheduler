@@ -44,9 +44,20 @@ else return 0 end
 class MockCalProvider:
     mode = Mode.MOCK
 
-    def __init__(self, redis: Redis, session_id: UUID, clock: Clock = utc_now) -> None:
+    def __init__(
+        self,
+        redis: Redis,
+        session_id: UUID,
+        clock: Clock = utc_now,
+        *,
+        workspace_id: UUID | None = None,
+    ) -> None:
         self.redis, self.clock = redis, clock
-        self.key = f"calpilot:mock:scheduler:{session_id}"
+        self.key = (
+            f"calpilot:mock:workspace:{workspace_id}:scheduler"
+            if workspace_id
+            else f"calpilot:mock:scheduler:{session_id}"
+        )
 
     async def reset(self) -> None:
         # Reset only this explicitly selected mock session, never live namespaces.

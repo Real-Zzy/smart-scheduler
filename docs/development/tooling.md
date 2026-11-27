@@ -241,3 +241,18 @@ is local, synthetic and Mock-only, never a production flag or endpoint. The priv
 guard remains enabled and logs allow only stable events and finite numeric metadata.
 See [reliability](../architecture/reliability-and-recovery.md) and
 [Phase 4 evidence](phase4-report.md) for exact commands, outcomes and limitations.
+
+
+## Phase 5 web tooling
+
+Use Node 22.22.2 and frontend/package-lock.json with npm ci. make frontend-check
+runs ESLint, Prettier, TypeScript, Vitest/Testing Library and the production Vite
+build. make test-e2e uses Playwright Chromium against the isolated four-container
+Mock deployment. Its test-only recovery fixture refuses non-test or Live settings.
+make build builds both images. make up publishes frontend localhost:3000 only;
+make down retains volumes. compose.dev.yml explicitly publishes backend localhost:8000
+for Vite hot reload on localhost:5173. make health probes through Nginx.
+
+Existing make chat, recover, verify-api, verify-openai and smoke-cal-lifecycle remain
+available; live diagnostics are never default checks. See [web architecture](../architecture/web-application.md)
+and [Phase 5 report](phase5-report.md) for security, commands and actual results.

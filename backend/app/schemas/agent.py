@@ -106,6 +106,9 @@ class ToolResult(Model):
 
 
 class AgentResponse(Model):
+    candidate_set: str | None = None
+    original_start: str | None = None
+    original_end: str | None = None
     text: str
     status: ConversationStatus = ConversationStatus.READY
     questions: list[str] = Field(default_factory=list)

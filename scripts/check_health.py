@@ -10,7 +10,7 @@ def main() -> int:
     for endpoint in ["live", "ready"]:
         try:
             with urllib.request.urlopen(
-                f"http://127.0.0.1:8000/api/v1/health/{endpoint}", timeout=10
+                f"http://127.0.0.1:3000/api/v1/health/{endpoint}", timeout=10
             ) as response:
                 code = response.status
         except urllib.error.HTTPError as error:

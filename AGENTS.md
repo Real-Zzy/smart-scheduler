@@ -11,7 +11,8 @@ and accepted after final-image source matching, the packaged Mock CLI lifecycle,
 privacy verification and isolated cleanup. Read docs/development/phase3-report.md
 and docs/architecture/agent-implementation.md for actual checks and limitations.
 Phase 4 is accepted. Read docs/development/phase4-report.md
-and docs/architecture/reliability-and-recovery.md. Do not start Phase 5.
+and docs/architecture/reliability-and-recovery.md. Phase 5 is accepted. Read docs/development/phase5-report.md and
+docs/architecture/web-application.md. Do not start Phase 6.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -148,3 +149,17 @@ blocked. Never equate offline test success with PostgreSQL/Redis integration suc
   consent. Future adapters must resolve the actual server session/preview.
 - Preserve the tracing guard, sanitized metadata, five existing tables and frozen
   migration 0001. No dependency/schema change was needed for Phase 4.
+
+## Phase 5 browser boundaries
+
+- All web turns and button events reuse Resources.conversation with explicit workspace scope.
+- Validate Host, Origin, opaque HttpOnly browser context, CSRF and server session membership.
+- Bind buttons to exact current action, immutable hash, mode and expiry; no boolean consent.
+- Stream only actual allowlisted progress; never prompts, provider bodies or fake token deltas.
+- Track bounded admitted tasks through disconnect and graceful shutdown. Reload durable history;
+  do not replay uncertain writes or claim SSE event replay.
+- Web Mock scheduling shares only an explicit workspace namespace. CLI keeps the legacy
+  session namespace. Never merge or reset owner state implicitly.
+- Only frontend localhost:3000 is published by default. Use compose.dev.yml for backend access.
+- Use Node 22.22.2, frontend/package-lock.json and npm ci. Keep backend lock/migrations frozen.
+- Browser tests require isolated Mock Mode and synthetic data; never automate Live approvals.

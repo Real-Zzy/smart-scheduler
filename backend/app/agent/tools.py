@@ -1,10 +1,12 @@
 """Finite typed application tools. No raw mutation, network or credential tool exists."""
 
 import logging
+import time
 from datetime import datetime
 from typing import Any
 
 from app.domain.time import Clock
+from app.runtime.events import emit
 from app.schemas.agent import BookingReference, CandidateBooking, ToolResult
 from app.schemas.scheduling import Booking, BookingFilter, BookingQuery, TimeRange
 from app.services.scheduling import SchedulingServices
@@ -14,8 +16,11 @@ class SchedulingTools:
     def __init__(self, services: SchedulingServices) -> None:
         self.services = services
         self.results: list[ToolResult] = []
+        self.started: dict[str, float] = {}
 
     def start(self, name: str) -> None:
+        self.started[name] = time.monotonic()
+        emit("tool_start", name=name)
         logging.getLogger("calpilot").info("tool_started", extra={"tool": name})
 
     async def get_booking(self, uid: str) -> Booking:
@@ -27,6 +32,14 @@ class SchedulingTools:
     def record(
         self, name: str, count: int = 0, complete: bool = True, limitation: str | None = None
     ) -> None:
+        event_name = "prepare_action" if name.startswith("prepare_") else name
+        started = self.started.pop(event_name, None)
+        timing = (
+            {"duration_ms": round((time.monotonic() - started) * 1000, 3)}
+            if started is not None
+            else {}
+        )
+        emit("tool_end", name=event_name, count=count, complete=complete, **timing)
         self.results.append(
             ToolResult(name=name, count=count, complete=complete, limitation=limitation)
         )

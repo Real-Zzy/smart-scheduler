@@ -238,3 +238,12 @@ latest-UID repair and legacy/manual limits are in
 [reliability and recovery](reliability-and-recovery.md). The six Agent diagrams
 remain preserved; the original write workflow and its trusted execution boundary
 are reused rather than replaced. No public transport or background worker is added.
+
+
+## Phase 5 browser extension
+
+The React/Nginx workspace now wraps the shared conversation, confirmation and recovery
+services with typed REST/SSE transport, local browser security and explicitly scoped
+shared Mock scheduling. Existing architecture diagrams and authorization invariants
+are preserved. See [web application](web-application.md) for actual contracts and
+[Phase 5 results](../development/phase5-report.md) for verification status.

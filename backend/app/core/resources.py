@@ -5,6 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from typing import Protocol, cast
+from uuid import UUID
 
 from langgraph.checkpoint.redis.aio import AsyncRedisSaver
 from redis.asyncio import Redis
@@ -42,7 +43,7 @@ class Resources:
             checkpoint_write_prefix="calpilot:checkpoint_write",
         )
 
-    def conversation(self) -> ConversationService:
+    def conversation(self, workspace_id: UUID | None = None) -> ConversationService:
         # Lazy shared provider: ordinary health probes never initialize an LLM client.
         if not hasattr(self, "llm"):
             self.llm: LLMProvider = (
@@ -54,7 +55,7 @@ class Resources:
             )
         return ConversationService(
             self.database.sessions,
-            self.scheduling,
+            self.scheduling.for_workspace(workspace_id) if workspace_id else self.scheduling,
             self.llm,
             self.checkpointer,
             self.settings.app_mode,

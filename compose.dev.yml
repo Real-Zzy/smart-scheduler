@@ -1,0 +1,4 @@
+# Explicit backend port for frontend hot reload; databases stay private.
+services:
+  backend:
+    ports: ["127.0.0.1:8000:8000"]

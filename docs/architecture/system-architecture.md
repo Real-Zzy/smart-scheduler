@@ -9,8 +9,8 @@ AsyncRedisSaver infrastructure and three-service Compose configuration. Real
 container verification now passes: Phase 1 is accepted with real PostgreSQL/Redis
 integrations, image build, healthy services and persistence across recreation.
 Phase 2 adds deterministic scheduling and its durable mutation boundary; Phase 3
-adds conversational workflows and the CLI. Frontend, public chat/confirmation HTTP
-transport, SSE and advanced reconciliation remain planned. P1 and
+adds conversational workflows and the CLI. Phase 4 implements conservative
+reconciliation; Phase 5 adds the frontend, local REST/confirmation and SSE transport. P1 and
 P2 diagrams describe future scope, not implemented or required Phase 0 behavior.
 See [requirements](../development/requirements.md), [roadmap](../development/roadmap.md)
 and the [ADRs](../adr/0001-modular-monolith.md) before implementation.
@@ -127,8 +127,8 @@ UID after rescheduling before subsequent reads or mutations. The
 Phase 3 now implements the conversational service and CLI documented in
 [Agent implementation](agent-implementation.md); its verification is recorded in
 the [Phase 3 report](../development/phase3-report.md).
-All sixteen diagrams below remain canonical target architecture; future UI
-features shown in them remain unimplemented; actual Agent scope is documented separately.
+All sixteen diagrams below remain canonical target architecture. The Phase 5 web
+document distinguishes implemented transport from later advanced features.
 
 ## Phase 4 implementation boundary
 
@@ -565,8 +565,8 @@ Target events carry a protocol version, session ID, request correlation ID,
 monotonic sequence/event ID, type and typed payload. Planned types include status,
 text_delta, data, confirmation_required, error and done. SSE is server-to-client;
 messages and confirmations use REST. Persist terminal operation outcomes outside
-the stream. Define bounded replay and Last-Event-ID behavior in Phase 5; replay
-must never execute a tool again. Disconnect cancellation applies to disposable
+the stream. Phase 5 uses durable-history recovery, with no Last-Event-ID replay; reconnect
+never executes a tool again. Disconnect cancellation applies to disposable
 read work only, not already dispatched mutations.
 
 ## Diagram 14 — Live Mode and Mock Mode
@@ -645,3 +645,12 @@ or performs live scheduling mutations. Full-stack dependencies must be resolved
 and tested at the phase that introduces them; diagram presence does not establish
 library compatibility. [Verification records](../development/phase0-report.md)
 state exactly which checks were actually executed, including Mermaid status.
+
+
+## Phase 5 browser extension
+
+The React/Nginx workspace now wraps the shared conversation, confirmation and recovery
+services with typed REST/SSE transport, local browser security and explicitly scoped
+shared Mock scheduling. Existing architecture diagrams and authorization invariants
+are preserved. See [web application](web-application.md) for actual contracts and
+[Phase 5 results](../development/phase5-report.md) for verification status.

@@ -42,3 +42,9 @@ credentials*.json
 .git/
 .codex/
 .agents/
+
+# Nested frontend outputs must never replace Linux dependencies in an image.
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report

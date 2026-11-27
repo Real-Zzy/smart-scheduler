@@ -2,6 +2,7 @@
 
 import logging
 import re
+from contextvars import ContextVar
 from datetime import datetime, timedelta
 from typing import Any, TypedDict
 from uuid import UUID, uuid4
@@ -18,12 +19,13 @@ from app.agent.time import resolve
 from app.agent.tools import SchedulingTools, candidates, merge, resolve_entity
 from app.core.logging import correlation_id
 from app.db.models import Action, Message, Task
-from app.domain.enums import ActionState, Intent, Mode, Role, TaskStatus
+from app.domain.enums import ActionState, ActionType, Intent, Mode, Role, TaskStatus
 from app.domain.time import Clock, timezone, utc_now
 from app.integrations.cal.errors import AuthorizationFailure, SchedulingError
 from app.integrations.llm.provider import LanguageError, LLMProvider
 from app.repositories.actions import ActionRepository
 from app.repositories.conversations import ConversationRepository
+from app.runtime.events import emit
 from app.runtime.fencing import TurnLease, require_turn, turn_lease
 from app.runtime.redis import thread_id
 from app.schemas.agent import (
@@ -50,6 +52,8 @@ from app.services.confirmation import ApprovalEvent, ConfirmationService
 from app.services.recovery.actions import ActionRecoveryService
 from app.services.recovery.turns import TurnRecoveryService, authoritative_response, preview
 from app.services.scheduling import SchedulingFactory
+
+button_event: ContextVar[ApprovalEvent | None] = ContextVar("button_event", default=None)
 
 
 class GraphState(TypedDict):
@@ -156,6 +160,7 @@ class ConversationService:
                     sid, Intent.LIST, {"agent_state": {}}
                 )
             context = ConversationContext.model_validate(task.parameters["agent_state"])
+            owner.updated_at = self.clock()
             message = await ConversationRepository(db).add_message(sid, Role.USER, turn.text)
             lease = uuid4().hex
             message.details = {
@@ -195,6 +200,13 @@ class ConversationService:
             if context.intent in {AgentIntent.BOOK, AgentIntent.CANCEL, AgentIntent.RESCHEDULE}:
                 task.intent = Intent(context.intent.value)
 
+    async def button_turn(self, sid: UUID, turn: UserTurn, event: ApprovalEvent) -> AgentResponse:
+        token = button_event.set(event)
+        try:
+            return await self.turn(sid, turn)
+        finally:
+            button_event.reset(token)
+
     async def turn(self, sid: UUID, turn: UserTurn) -> AgentResponse:
         # Graph state contains private user data too; environment-enabled tracing
         # must not export it while full observability is outside this phase.
@@ -209,6 +221,7 @@ class ConversationService:
         admitted = await self._admit(sid, turn)
         if isinstance(admitted, AgentResponse):
             return admitted
+        emit("status_update", phase="request_admitted")
         task_id, message_id, zone, context, lease = admitted
         lease_token = turn_lease.set(TurnLease(message_id, sid, lease))
         try:
@@ -259,6 +272,8 @@ class ConversationService:
             result.display_timezone = (
                 context.parameters.temporal.timezone if context.parameters.temporal else None
             ) or zone
+        if result.slots or (result.bookings and result.status == ConversationStatus.CLARIFICATION):
+            result.candidate_set = context.graph_run
         logging.getLogger("calpilot").info(result.status.value)
         context.response = result
         try:
@@ -344,6 +359,13 @@ class ConversationService:
     async def _run(
         self, sid: UUID, task_id: UUID, zone: str, context: ConversationContext, turn: UserTurn
     ) -> AgentResponse:
+        event = button_event.get()
+        if event and (
+            not context.pending
+            or event.action_id != context.pending.action_id
+            or event.payload_hash != context.pending.payload_hash
+        ):
+            raise AuthorizationFailure()
         tools = SchedulingTools(self.scheduling.for_session(sid))
         if context.recovery_action_id:
             async with self.sessions() as db:
@@ -487,7 +509,7 @@ class ConversationService:
                 logging.getLogger("calpilot").info("checkpoint_pending_action_restored")
                 return restored_preview
             if approves(turn.text, str(context.pending.action_id)):
-                event = ApprovalEvent.user_text(turn, context.pending)
+                event = button_event.get() or ApprovalEvent.user_text(turn, context.pending)
                 if not await ConfirmationService(self.sessions).confirm(
                     context.pending, task_id, event
                 ):
@@ -500,9 +522,11 @@ class ConversationService:
         if normalized(turn.text) == "resume" and context.intent:
             extraction = IntentExtractionResult(intent=AgentIntent.INFORMATION)
         else:
+            emit("status_update", phase="interpretation_started")
             extraction = await self.llm.interpret(
                 turn.text, context.intent.value if context.intent else None
             )
+            emit("status_update", phase="interpretation_completed", intent=extraction.intent.value)
         logging.getLogger("calpilot").info("workflow_routed")
         if extraction.multiple_operations:
             return response(
@@ -666,6 +690,15 @@ class ConversationService:
                 or context.pending != checkpoint.pending
             ):
                 raise ValueError("The pending action no longer matches this checkpoint.")
+            original_start = original_end = None
+            if context.pending.kind == ActionType.RESCHEDULE:
+                async with self.sessions() as db:
+                    action = await ActionRepository(db).get(
+                        context.pending.action_id, sid, self.mode
+                    )
+                    assert action is not None
+                    original = action.payload.get("original") or {}
+                    original_start, original_end = original.get("start"), original.get("end")
             tools.start("execute_authorized")
             result = await tools.services.mutations.execute(context.pending)
             tools.record("execute_authorized", 1)
@@ -725,6 +758,8 @@ class ConversationService:
                 if result.state in {ActionState.FAILED, ActionState.UNKNOWN}
                 else ConversationStatus.COMPLETED,
                 action_state=result.state.value,
+                original_start=original_start,
+                original_end=original_end,
                 booking_status=result.booking.status.value if result.booking else None,
                 event=event,
                 bookings=candidates([result.booking]) if result.booking else [],

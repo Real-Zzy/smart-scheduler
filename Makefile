@@ -45,7 +45,7 @@ test-integration:
 compose-check:
 	docker compose config --quiet
 build:
-	docker build -f backend/Dockerfile -t calpilot-backend:local .
+	docker compose build backend frontend
 
 .PHONY: test-scheduling smoke-cal-lifecycle
 test-scheduling:
@@ -63,3 +63,17 @@ verify-openai:
 .PHONY: recover
 recover:
 	docker compose run --rm --no-deps backend python /app/scripts/recover_action.py $(ARGS)
+
+.PHONY: frontend-install frontend-dev frontend-check frontend-test frontend-build test-e2e
+frontend-install:
+	cd frontend && npm ci
+frontend-dev:
+	cd frontend && npm run dev
+frontend-check:
+	cd frontend && npm run lint && npm run format:check && npm run typecheck && npm test && npm run build
+frontend-test:
+	cd frontend && npm test
+frontend-build:
+	cd frontend && npm run build
+test-e2e:
+	cd frontend && npm run test:e2e

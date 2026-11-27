@@ -5,7 +5,7 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phases 0–4 ACCEPTED; Phase 5 NOT STARTED.** Phase 4 adds
+**Current status: Phases 0–5 ACCEPTED; Phase 6 NOT STARTED.** Phase 4 adds
 conservative read-only reconciliation, fenced interrupted-turn recovery, checkpoint
 restoration and shared explicit confirmation. All 180 offline tests and 77 isolated
 PostgreSQL/Redis integration tests passed. The final image matched 53 packaged
@@ -25,9 +25,49 @@ have been exercised against the real provider across those runs.
 
 See the [Phase 2 report](docs/development/phase2-report.md) for actual checks,
 limits and the resolved live gate. Public chat and
-confirmation HTTP endpoints, frontend and SSE remain unimplemented. Phase 3
+confirmation HTTP endpoints, the React workspace and SSE are now implemented in Phase 5. Phase 3
 adds a shared conversational service, OpenAI/mock understanding and a terminal CLI;
 see the [Phase 3 report](docs/development/phase3-report.md) for historical acceptance. Remote CI and diagram visual rendering remain unverified.
+
+Phase 5 passed 182 offline backend tests, 81 real PostgreSQL/Redis tests, 16 frontend
+unit tests and six deployed browser scenarios. Image/source, tracing privacy and
+desktop/tablet/mobile visual checks passed. See the Phase 5 report below for limits.
+
+## Web workspace quickstart
+
+Use Docker Desktop/Compose and Node 22.22.2 for frontend development. Preserve your
+existing ignored .env; configure POSTGRES_PASSWORD to match its existing database
+volume and APP_MODE=mock. No Cal.com or OpenAI key is required in Mock Mode.
+
+```sh
+APP_MODE=mock make up
+# Open http://localhost:3000
+make down  # Retains all persistent volumes
+```
+
+The workspace includes conversation history, safe archive/rename, real provider
+slot/booking cards, explicit per-operation approval, today's agenda and sanitized
+execution events. Mock Mode clearly labels synthetic scheduling. Only the frontend
+is published; REST and SSE use the same-origin Nginx proxy. This is a local single-user
+application; do not expose it to the public internet. Clearing the browser cookie
+retains audit records but loses that browser's workspace access.
+
+```sh
+make frontend-install  # npm ci; Node 22.22.2
+make frontend-check   # Lint, formatting, types, unit tests, production build
+make test-e2e          # Isolated Mock deployment required; never run against Live Mode
+# Hot reload: docker compose -f compose.yml -f compose.dev.yml up --build -d --wait
+make frontend-dev     # Open localhost:5173
+```
+
+Button approval is bound to the exact current server preview. Refreshing or selecting
+a slot never approves a write. A disconnected stream does not cancel an admitted
+operation: reload history before continuing, and reconcile UNKNOWN through reads.
+Web conversations share an explicit Mock Workspace; legacy CLI sessions retain
+session-isolated Mock bookings without destructive migration. Mode changes require
+server configuration and restart; credentials are never edited in the browser.
+See [web architecture](docs/architecture/web-application.md) and
+[Phase 5 report](docs/development/phase5-report.md) for contracts and actual acceptance.
 
 ## Architecture and approved stack
 
@@ -55,7 +95,7 @@ the frozen scope and stack, and [ADRs](docs/adr/0001-modular-monolith.md) for de
 The root lockfile resolves the backend and checkpoint dependencies on
 Python 3.13. Redis JSON/Search and AsyncRedisSaver compatibility are verified by
 real integration and container recovery checks. Phase 3 adds LangChain/OpenAI
-dependencies to the same lockfile; no frontend is installed.
+dependencies to the same lockfile. Frontend dependencies use frontend/package-lock.json.
 
 ## Repository structure
 
@@ -71,7 +111,7 @@ smart-scheduler/
 │   ├── app/                 # API, configuration, domain, repositories and runtime
 │   ├── migrations/          # Alembic schema and durable action guard
 │   └── tests/               # Offline units and real-service integrations
-├── compose.yml              # Three-service development deployment
+├── compose.yml              # Four-service local deployment
 ├── compose.test.yml         # Separate disposable test infrastructure
 ├── scripts/                 # Read-only API verifier, health and repository checks
 ├── tests/                   # Offline mocked HTTP tests
@@ -81,7 +121,7 @@ smart-scheduler/
 └── uv.lock                  # Actually resolved dependency versions and hashes
 ```
 
-The frontend is deferred to Phase 5. There is one root dependency manifest and
+The frontend package has its own npm manifest/lockfile. There is one root Python manifest and
 lockfile; backend imports work through PYTHONPATH=backend locally and in the image.
 
 ## Current setup
@@ -116,10 +156,10 @@ make migrate             # Explicit serialized upgrade to head, if needed
 make down                # Stop services; retain persistent volumes
 ```
 
-Only backend localhost:8000 is published in Phase 1. PostgreSQL and Redis remain
+Only frontend localhost:3000 is published by default. Backend, PostgreSQL and Redis remain
 private. GET /api/v1/health/live checks the process; GET /api/v1/health/ready probes
 PostgreSQL, Redis and checkpoint JSON/Search capabilities with bounded timeouts.
-No scheduling or conversation-management HTTP endpoints exist.
+Typed browser endpoints are documented in the [web architecture](docs/architecture/web-application.md).
 
 For isolated real-service tests (never the owner database):
 
@@ -203,8 +243,7 @@ Prepare a typed create/cancel/reschedule request through a session-bound
 action. Trusted human authorization confirms that exact action. Execution requires
 the approved durable record and commits the PostgreSQL claim before fresh validation
 and provider dispatch. Redis locks or a `confirmed` boolean cannot authorize a write.
-Uncertain results remain UNKNOWN and cannot be blindly retried. No public scheduling
-mutation endpoints exist. The supported initial scope is ordinary individual,
+Uncertain results remain UNKNOWN and cannot be blindly retried. Browser mutations use exact pending-action confirmation endpoints. The supported initial scope is ordinary individual,
 non-recurring/non-seated events; unsupported constraints fail safely.
 
 ## Owner-run live lifecycle verification
@@ -256,7 +295,7 @@ first booking page; it is not the production CalClient or a complete schema vali
 Never commit `.env`, keys, personal API responses, database exports or private logs.
 Use ignored local configuration; leave secret placeholders empty in `.env.example`.
 The local token-pattern check supplements human review and is not a comprehensive
-secret detector. The product will bind only the frontend to localhost because it
+secret detector. The product binds only the frontend to localhost because it
 has no login/registration. A stream disconnect cannot undo a scheduling mutation;
 uncertain writes need reconciliation rather than blind retry.
 
@@ -311,7 +350,7 @@ No real scheduling mutation was executed during Phase 3 implementation.
 
 [Agent implementation](docs/architecture/agent-implementation.md) documents actual
 graph topology, tool boundaries, temporal rules, mock phrases and recovery limits.
-Phase 4 strengthens recovery; no frontend, SSE or chat/confirmation HTTP endpoint is added.
+Phase 5 adds the web workspace around these shared services.
 
 ## On-demand recovery
 
@@ -332,5 +371,5 @@ recovery uses durable tokens/fences, not elapsed time as proof that a worker sto
 Legacy unfenced turns and evidence without identity may require manual review.
 See [reliability architecture](docs/architecture/reliability-and-recovery.md) and
 [Phase 4 report](docs/development/phase4-report.md) for supported evidence and limits.
-Phase 5 has not started. No paid model call or live scheduling mutation is used in
+Phase 5 is accepted; Phase 6 has not started. No paid model call or live scheduling mutation is used in
 Phase 4 acceptance. The existing live diagnostic still requires separate approval.

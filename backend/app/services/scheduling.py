@@ -1,5 +1,6 @@
 """Centralized provider and service wiring; no fallback between mock and live."""
 
+from copy import copy
 from uuid import UUID
 
 from redis.asyncio import Redis
@@ -60,6 +61,7 @@ class SchedulingFactory:
         sessions: async_sessionmaker[AsyncSession],
         clock: Clock = utc_now,
     ) -> None:
+        self.workspace_id: UUID | None = None
         self.settings, self.redis, self.sessions, self.clock = settings, redis, sessions, clock
         self.client = (
             CalClient(
@@ -71,11 +73,16 @@ class SchedulingFactory:
             else None
         )
 
+    def for_workspace(self, workspace_id: UUID) -> "SchedulingFactory":
+        scoped = copy(self)
+        scoped.workspace_id = workspace_id
+        return scoped
+
     def for_session(self, session_id: UUID) -> SchedulingServices:
         provider: SchedulingProvider = (
             LiveCalProvider(self.client, self.settings.default_timezone)
             if self.client is not None
-            else MockCalProvider(self.redis, session_id, self.clock)
+            else MockCalProvider(self.redis, session_id, self.clock, workspace_id=self.workspace_id)
         )
         return SchedulingServices(
             provider,

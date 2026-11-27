@@ -20,7 +20,7 @@ the prior 52 infrastructure tests and configured OpenAI diagnostics remain
 historical results. See the [Phase 3 report](phase3-report.md), which preserves
 failed Docker attempts and records the successful final verification.
 Phase 4 reliability is ACCEPTED with 180 offline tests, 77 real-service tests and packaged normal/recovery verification; see
-[Phase 4 results](phase4-report.md). Phases 5–8 are **NOT STARTED**. See
+[Phase 4 results](phase4-report.md). Phase 5 is ACCEPTED with 182 offline, 81 real-service, 16 frontend and six browser tests; see [Phase 5 results](phase5-report.md). Phases 6–8 are **NOT STARTED**. See
 [Phase 1 results](phase1-report.md) and the historical [Phase 0 report](phase0-report.md).
 These are engineering gates within a five-day challenge, not nine separate days.
 
@@ -31,7 +31,7 @@ These are engineering gates within a five-day challenge, not nine separate days.
 | 2: Cal.com Integration and Mock Providers | ACCEPTED; owner-approved live lifecycle and local checks pass | Shared async CalClient, isolated mock scheduler, endpoint contracts and provider errors | Eight required contracts exercised live across earlier reads and owner-run lifecycle; separate mutation approvals, replacement UID linkage, occupied-slot exclusion and final cancellation verified; automated checks pass |
 | 3: Core Agent Workflows | ACCEPTED; final image/source, complete packaged Mock lifecycle, privacy and quality verified | Single LangGraph Agent, structured extraction, clarification, contextual references and four core workflows | Before enabling ANY Agent write: durable immutable actions, explicit confirmation, ownership/integrity/expiry checks, atomic claim, revalidation and safe UNKNOWN handling pass tests |
 | 4: Safety and Reliability | ACCEPTED; local quality, real infrastructure and final-image checks pass | Expanded idempotency, recovery/reconciliation, concurrency and interrupted-execution handling | Replays cannot duplicate dispatch; stale claims reconcile; uncertain mutations are never blindly retried; adversarial authorization tests pass |
-| 5: React Workspace and SSE | Depends on API/event contracts and protected actions | React workspace, Nginx build, REST/SSE proxy, cards, confirmation and reconnect behavior | Four P0 flows work through English UI; disconnect preserves durable outcomes; only localhost frontend published |
+| 5: React Workspace and SSE | ACCEPTED; final deployed browser, quality, source and visual checks pass | React workspace, Nginx build, REST/SSE proxy, cards, confirmation and reconnect behavior | Four P0 flows work through English UI; disconnect preserves durable outcomes; only localhost frontend published |
 | 6: Advanced Agent Features | Only after all P0 capabilities pass; depends on Phase 5 | Selected P1 multi-intent, summaries, recommendations and developer tooling | Independent confirmations, dependency handling and partial success tested; additions cannot weaken P0 safety |
 | 7: Testing, Evaluation, and CI | Expands checks already required in every phase | Integration, Playwright, Agent dataset, frontend gates and build checks | Mock full-stack suite passes without credentials; measured evaluation results recorded; observed remote CI distinguished from local results |
 | 8: Documentation and Final Delivery | Depends on P0 acceptance and final regression checks | Setup/run guide, demo video, final repository review and optionally authorized publication | Clean reproducible startup, honest feature/status list, sanitized demonstration, user-approved publication |
