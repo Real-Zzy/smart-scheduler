@@ -1,11 +1,12 @@
 """Finite language-understanding and grounded conversation contracts."""
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.advanced import DailySummary, SlotRecommendation
 from app.schemas.recovery import RecoveryInfo
 from app.schemas.scheduling import Booking, BookingFilter, PreparedOperation
 
@@ -15,6 +16,7 @@ class Model(BaseModel):
 
 
 class AgentIntent(StrEnum):
+    SUMMARY = "daily_summary"
     BOOK = "book"
     LIST = "list"
     CANCEL = "cancel"
@@ -52,6 +54,10 @@ class BookingFieldValue(Model):
 
 
 class ExtractedParameters(Model):
+    guests: list[str] = Field(default_factory=list, max_length=10)
+    guests_unresolved: bool | None = None
+    preferred_window: str | None = None
+    chronological: bool = False
     attendee_name: str | None = None
     attendee_email: str | None = None
     statuses: list[BookingFilter] = Field(default_factory=list)
@@ -65,10 +71,72 @@ class ExtractedParameters(Model):
     fields: list[BookingFieldValue] = Field(default_factory=list)
 
 
+class TaskProposal(Model):
+    intent: AgentIntent
+    description: str = Field(min_length=1, max_length=300)
+    parameters: ExtractedParameters = Field(default_factory=ExtractedParameters)
+    depends_on: list[int] = Field(default_factory=list, max_length=1)
+    use_freed_time: bool = False
+
+
 class IntentExtractionResult(Model):
     intent: AgentIntent
     parameters: ExtractedParameters = Field(default_factory=ExtractedParameters)
     multiple_operations: bool = False
+    tasks: list[TaskProposal] = Field(default_factory=list, max_length=10)
+    target_task: int | None = Field(default=None, ge=1, le=10)
+
+
+class PlanTaskResult(Model):
+    text: str
+    action_state: str | None = None
+    daily_summary: DailySummary | None = None
+
+
+class PlannedTask(Model):
+    task_id: UUID
+    intent: AgentIntent
+    description: str
+    parameters: ExtractedParameters
+    dependencies: list[UUID] = Field(default_factory=list)
+    use_freed_time: bool = False
+    requires_confirmation: bool
+    status: Literal[
+        "pending",
+        "executing",
+        "succeeded",
+        "failed",
+        "rejected",
+        "blocked",
+        "unknown",
+        "skipped",
+        "waiting_information",
+        "waiting_approval",
+    ] = "pending"
+    unresolved_parameters: list[str] = Field(default_factory=list)
+    related_action_id: UUID | None = None
+    result: PlanTaskResult | None = None
+    outcome_booking: Booking | None = None
+    error: str | None = None
+
+
+class TaskPlan(Model):
+    plan_id: UUID
+    session_id: UUID
+    mode: str
+    originating_request_id: UUID
+    status: Literal[
+        "ready",
+        "executing",
+        "waiting_approval",
+        "waiting_information",
+        "completed",
+        "partial_failure",
+        "unknown",
+    ] = "ready"
+    ordered_tasks: list[PlannedTask]
+    active_task_id: UUID | None = None
+    aggregate_result: str | None = None
 
 
 class UserTurn(Model):
@@ -91,6 +159,7 @@ class CandidateBooking(Model):
 
 
 class CandidateSlot(Model):
+    recommendation: SlotRecommendation | None = None
     candidate_id: str
     ordinal: int
     start: str
@@ -106,6 +175,8 @@ class ToolResult(Model):
 
 
 class AgentResponse(Model):
+    plan: TaskPlan | None = None
+    daily_summary: DailySummary | None = None
     candidate_set: str | None = None
     original_start: str | None = None
     original_end: str | None = None
@@ -126,6 +197,7 @@ class AgentResponse(Model):
 
 
 class ConversationContext(Model):
+    plan: TaskPlan | None = None
     intent: AgentIntent | None = None
     parameters: ExtractedParameters = Field(default_factory=ExtractedParameters)
     pending: PreparedOperation | None = None

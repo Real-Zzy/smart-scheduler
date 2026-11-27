@@ -31,3 +31,12 @@ reconciliation never retries mutations. Old unfenced claims with no intent remai
 uncertain; only the new protocol's fenced non-dispatch can be marked FAILED.
 No schema rewrite, background worker or cross-system exactly-once guarantee was
 introduced. See [implemented recovery](../architecture/reliability-and-recovery.md).
+
+## Phase 6 plan scope
+
+Sequential logical tasks use server identities and request-scoped preparation keys.
+Every mutation has independent explicit approval and the existing execution claim.
+Scoped orphan recovery and durable action evidence repair plan progress; no completed
+write is replayed and UNKNOWN remains blocked until read-only evidence resolves it.
+The existing five tables and frozen migration are reused; no general DAG engine or
+cross-system exactly-once promise is introduced.

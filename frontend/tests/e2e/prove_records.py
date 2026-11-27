@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.core.config import load_settings
 from app.core.resources import Resources, managed_resources
-from app.db.models import Action, OperationAttempt
+from app.db.models import Action, OperationAttempt, Task
 from app.domain.enums import ActionState, ActionType, Mode
 
 
@@ -34,6 +34,50 @@ async def main():
                 )
             )
             mutations = [a for a in attempts if a.details.get("kind") == "mutation"]
+            if scenario in {"dependent", "partial", "recommendations"}:
+                task = await db.scalar(
+                    select(Task).where(
+                        Task.session_id == sid, Task.parameters.has_key("agent_state")
+                    )
+                )
+                assert task is not None
+                ctx = task.parameters["agent_state"]
+                if scenario == "dependent":
+                    assert len(actions) == len(mutations) == 3
+                    assert all(
+                        a.state == ActionState.SUCCEEDED
+                        and a.confirmation_evidence["source"] == "button"
+                        for a in actions
+                    )
+                    assert len({a.confirmation_evidence["event_id"] for a in actions}) == 3
+                    assert [t["status"] for t in ctx["plan"]["ordered_tasks"]] == [
+                        "succeeded",
+                        "succeeded",
+                    ]
+                    cancellation = next(a for a in actions if a.kind == ActionType.CANCEL)
+                    created = [a for a in actions if a.kind == ActionType.BOOK]
+                    original = next(
+                        a
+                        for a in created
+                        if a.external_booking_uid == cancellation.payload["request"]["uid"]
+                    )
+                    replacement = next(a for a in created if a.id != original.id)
+                    assert (
+                        replacement.payload["request"]["start"]
+                        == original.payload["request"]["start"]
+                    )
+                elif scenario == "partial":
+                    assert len(actions) == 2 and len(mutations) == 1
+                    assert [t["status"] for t in ctx["plan"]["ordered_tasks"]] == [
+                        "succeeded",
+                        "rejected",
+                        "blocked",
+                    ]
+                else:
+                    assert len(actions) == 2 and len(mutations) == 1
+                    assert sum(a.state == ActionState.PENDING for a in actions) == 1
+                print("PASS: advanced browser scenario durable action counts and task outcomes")
+                return
             if scenario == "pending":
                 assert len(actions) == 1 and actions[0].state == ActionState.PENDING
                 assert not mutations

@@ -49,6 +49,7 @@ def booking(data: BookingData) -> Booking:
             end=data.end,
             title=data.title,
             host_ids=tuple(host.id for host in data.hosts),
+            guests=tuple(dict.fromkeys(x.casefold() for x in data.guests)),
             attendees=tuple(
                 BookingAttendee(name=a.name, email=a.email, timezone=a.timeZone)
                 for a in data.attendees
@@ -207,6 +208,8 @@ class LiveCalProvider:
             },
             "bookingFieldsResponses": request.fields,
         }
+        if request.guests:
+            body["guests"] = list(request.guests)
         if explicit_length:
             body["lengthInMinutes"] = request.duration
         return await self._mutate(Operation.CREATE, body)

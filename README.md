@@ -5,7 +5,7 @@ This five-day backend engineering challenge targets booking, listing, cancellati
 and rescheduling, with multi-turn context and explicit authorization for every
 scheduling mutation.
 
-**Current status: Phases 0–5 ACCEPTED; Phase 6 NOT STARTED.** Phase 4 adds
+**Current status: Phases 0–6 ACCEPTED.** Phase 4 adds
 conservative read-only reconciliation, fenced interrupted-turn recovery, checkpoint
 restoration and shared explicit confirmation. All 180 offline tests and 77 isolated
 PostgreSQL/Redis integration tests passed. The final image matched 53 packaged
@@ -371,5 +371,26 @@ recovery uses durable tokens/fences, not elapsed time as proof that a worker sto
 Legacy unfenced turns and evidence without identity may require manual review.
 See [reliability architecture](docs/architecture/reliability-and-recovery.md) and
 [Phase 4 report](docs/development/phase4-report.md) for supported evidence and limits.
-Phase 5 is accepted; Phase 6 has not started. No paid model call or live scheduling mutation is used in
+Phases 5 and 6 are accepted. No paid model call or live scheduling mutation is used in
 Phase 4 acceptance. The existing live diagnostic still requires separate approval.
+
+## Advanced scheduling
+
+Phase 6 adds bounded task plans, independent approval for each write, deterministic
+daily briefings and explainable recommendations from actual provider slots. Try:
+
+```text
+Show my schedule today and tomorrow
+Summarize my schedule next Monday in UTC
+Book a 30 minute meeting next Monday with Alex, alex@example.com preferably morning in UTC
+Cancel my meeting with Alex and book a 30 minute meeting with Sarah, sarah@example.com at the freed-up time
+For task 2, email sarah@example.com
+```
+
+Select an actual recommended slot, then approve its exact preview. A plan never
+approves future writes, retries UNKNOWN or assumes cancellation guarantees availability.
+Briefing gaps describe known booking records, not guaranteed external free/busy.
+Additional guests use the documented guests email list, with no guest-availability
+claim. New live extraction and guest lifecycle verification remain untested; no paid
+diagnostic or live mutation is part of default checks. See [advanced architecture](docs/architecture/advanced-agent-features.md)
+and [Phase 6 report](docs/development/phase6-report.md). Phase 7 has not started.

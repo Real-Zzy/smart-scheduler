@@ -30,6 +30,8 @@ def display(result: AgentResponse, zone: str) -> None:
         )
     for slot in result.slots:
         print(f"{slot.ordinal}. {slot.start} – {slot.end} [{slot.timezone}]")
+        if slot.recommendation:
+            print("   " + slot.recommendation.explanation)
     if result.preview:
         # Material details only; internal action/session identities are not ordinary UI.
         preview = dict(result.preview)
@@ -45,6 +47,7 @@ def display(result: AgentResponse, zone: str) -> None:
         original = preview.get("original")
         if original:
             preview["original"] = {
+                "guests": original.get("guests", []),
                 "title": original["title"],
                 "attendees": original.get("attendees", []),
                 "start": datetime.fromisoformat(original["start"])
@@ -65,6 +68,19 @@ def display(result: AgentResponse, zone: str) -> None:
         print("Provider booking status: " + result.booking_status)
     if result.recovery:
         print(result.recovery)
+    if result.plan:
+        print("Plan:", result.plan.status)
+        for i, t in enumerate(result.plan.ordered_tasks, 1):
+            print(f"  {i}. {t.description}: {t.status}")
+    if result.daily_summary:
+        summary = result.daily_summary
+        print(
+            f"Daily briefing {summary.day} ({summary.timezone}): "
+            f"{summary.meeting_count} known meetings, "
+            f"{summary.scheduled_minutes:g} scheduled minutes, "
+            f"{summary.occupied_minutes:g} unique occupied minutes"
+        )
+        print(summary.notice)
     if result.recovery_info:
         print("Recovery status: " + result.recovery_info.status)
         print("Safe next steps: " + ", ".join(result.recovery_info.safe_next_actions))

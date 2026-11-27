@@ -60,6 +60,10 @@ class Resources:
             self.checkpointer,
             self.settings.app_mode,
             stale_seconds=self.settings.recovery_stale_seconds,
+            max_plan_tasks=self.settings.max_plan_tasks,
+            work_start=self.settings.working_start_hour,
+            work_end=self.settings.working_end_hour,
+            slot_buffer=self.settings.slot_buffer_minutes,
         )
 
     async def check_postgres(self) -> None:

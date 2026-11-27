@@ -290,10 +290,16 @@ class ActionRecoveryService:
                 causal_proof=causal,
             )
 
-        def target(b: Booking, attendee: tuple[BookingAttendee, ...], event: int) -> bool:
+        def target(
+            b: Booking,
+            attendee: tuple[BookingAttendee, ...],
+            event: int,
+            guests: tuple[str, ...] = (),
+        ) -> bool:
             return (
                 b.event_type_id == event
                 and b.attendees == attendee
+                and set(b.guests) == set(guests)
                 and b.start == datetime.fromisoformat(req["start"])
                 and b.minutes == req["duration"]
                 and b.status in {BookingStatus.ACCEPTED, BookingStatus.PENDING}
@@ -305,7 +311,7 @@ class ActionRecoveryService:
                 b = await self.services.bookings.get(receipt["uid"])
                 return (
                     result("verified_dispatch_receipt", b, True)
-                    if target(b, attendee, req["event_type_id"])
+                    if target(b, attendee, req["event_type_id"], tuple(req.get("guests", [])))
                     else result("receipt_identity_changed")
                 )
             start = datetime.fromisoformat(req["start"])
@@ -315,7 +321,11 @@ class ActionRecoveryService:
                     max_pages=3,
                 )
             )
-            plausible = [b.uid for b in page.bookings if target(b, attendee, req["event_type_id"])]
+            plausible = [
+                b.uid
+                for b in page.bookings
+                if target(b, attendee, req["event_type_id"], tuple(req.get("guests", [])))
+            ]
             return result(
                 "missing_operation_correlation" if page.complete else "incomplete_provider_results"
             ).model_copy(update={"candidate_uids": plausible[:5]})
@@ -324,6 +334,7 @@ class ActionRecoveryService:
         if (
             current.event_type_id != original.event_type_id
             or current.attendees != original.attendees
+            or set(current.guests) != set(original.guests)
         ):
             return result("target_identity_changed")
         if kind == ActionType.CANCEL:
@@ -335,7 +346,7 @@ class ActionRecoveryService:
                 else result("target_not_yet_cancelled")
             )
         if current.uid == original.uid and target(
-            current, original.attendees, original.event_type_id
+            current, original.attendees, original.event_type_id, original.guests
         ):
             return result(
                 "desired_rescheduled_state_verified",
@@ -347,7 +358,7 @@ class ActionRecoveryService:
             return result("replacement_link_not_available")
         replacement = await self.services.bookings.get(replacement_uid)
         if replacement.previous_uid != original.uid or not target(
-            replacement, original.attendees, original.event_type_id
+            replacement, original.attendees, original.event_type_id, original.guests
         ):
             return result("replacement_relationship_conflicts")
         if current.replacement_uid and current.replacement_uid != replacement.uid:

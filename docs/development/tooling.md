@@ -256,3 +256,22 @@ for Vite hot reload on localhost:5173. make health probes through Nginx.
 Existing make chat, recover, verify-api, verify-openai and smoke-cal-lifecycle remain
 available; live diagnostics are never default checks. See [web architecture](../architecture/web-application.md)
 and [Phase 5 report](phase5-report.md) for security, commands and actual results.
+
+## Phase 6 advanced tooling
+
+No dependency or migration changes are needed. Existing CI discovery includes the
+advanced offline/infrastructure/frontend tests and three additional browser scenarios.
+Use MAX_PLAN_TASKS=5 (2–10), WORKING_START_HOUR=9, WORKING_END_HOUR=17 and
+SLOT_BUFFER_MINUTES=15 for the documented defaults. These are server configuration,
+not saved personal preferences. Every plan mutation still needs its own approval.
+
+make verify-openai ARGS=--advanced is an optional paid, synthetic extraction-schema
+diagnostic, never a default check. It was NOT_TESTED during Phase 6. Live guest
+booking verification is also NOT_TESTED; do not infer it from mocked HTTP tests.
+
+PLAYWRIGHT_BASE_URL optionally selects the isolated browser deployment URL; the
+default remains http://localhost:3000. Phase 6 reused the retained synthetic
+calpilot-phase5-acceptance project and its volumes, with a temporary Compose override
+for loopback port 13000 and matching WEB_ORIGINS because port 3000 was occupied.
+No owner service was stopped. See [Phase 6 results](phase6-report.md) for commands,
+source-image proof and actual acceptance results.

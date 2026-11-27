@@ -5,7 +5,7 @@ import re
 from contextvars import ContextVar
 from datetime import datetime, timedelta
 from typing import Any, TypedDict
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
@@ -44,14 +44,23 @@ from app.schemas.recovery import RecoveryInfo
 from app.schemas.scheduling import (
     AvailabilityQuery,
     BookingAttendee,
+    BookingQuery,
     CancelBookingRequest,
     CreateBookingRequest,
     RescheduleBookingRequest,
+    TimeRange,
 )
 from app.services.confirmation import ApprovalEvent, ConfirmationService
+from app.services.daily_summary import DailyScheduleSummaryService
 from app.services.recovery.actions import ActionRecoveryService
 from app.services.recovery.turns import TurnRecoveryService, authoritative_response, preview
 from app.services.scheduling import SchedulingFactory
+from app.services.slot_ranking import SlotRankingService
+
+planned_extraction: ContextVar[IntentExtractionResult | None] = ContextVar(
+    "planned_extraction", default=None
+)
+execution_task: ContextVar[UUID | None] = ContextVar("execution_task", default=None)
 
 button_event: ContextVar[ApprovalEvent | None] = ContextVar("button_event", default=None)
 
@@ -83,10 +92,20 @@ class ConversationService:
         mode: Mode,
         clock: Clock = utc_now,
         stale_seconds: int = 900,
+        max_plan_tasks: int = 5,
+        work_start: int = 9,
+        work_end: int = 17,
+        slot_buffer: int = 15,
     ) -> None:
         self.sessions, self.scheduling, self.llm = sessions, scheduling, llm
         self.checkpointer, self.mode, self.clock = checkpointer, mode, clock
         self.stale_seconds = stale_seconds
+        self.max_plan_tasks, self.work_start, self.work_end, self.slot_buffer = (
+            max_plan_tasks,
+            work_start,
+            work_end,
+            slot_buffer,
+        )
 
     async def create(self, zone: str) -> UUID:
         timezone(zone)
@@ -182,6 +201,9 @@ class ConversationService:
                     "action_id": str(context.pending.action_id)
                     if context.pending
                     else message.details.get("action_id"),
+                    "plan_task_id": str(context.plan.active_task_id)
+                    if context.plan and context.plan.active_task_id
+                    else None,
                     "staged_response": context.response.model_dump(mode="json")
                     if context.response
                     else None,
@@ -189,6 +211,10 @@ class ConversationService:
             task = await db.get(Task, task_id)
             assert task is not None
             task.parameters = {"agent_state": context.model_dump(mode="json")}
+            if context.plan:
+                from app.services.planning import persist_children
+
+                await persist_children(db, context.plan)
             task.status = (
                 TaskStatus.BLOCKED
                 if context.intent
@@ -307,6 +333,10 @@ class ConversationService:
                 "for_message": str(message_id),
             }
             task.parameters = {"agent_state": context.model_dump(mode="json")}
+            if context.plan:
+                from app.services.planning import persist_children
+
+                await persist_children(db, context.plan)
             task.status = (
                 TaskStatus.BLOCKED
                 if context.intent
@@ -357,6 +387,13 @@ class ConversationService:
             return True
 
     async def _run(
+        self, sid: UUID, task_id: UUID, zone: str, context: ConversationContext, turn: UserTurn
+    ) -> AgentResponse:
+        from app.services.planning import PlanCoordinator
+
+        return await PlanCoordinator(self).turn(sid, task_id, zone, context, turn)
+
+    async def _single(
         self, sid: UUID, task_id: UUID, zone: str, context: ConversationContext, turn: UserTurn
     ) -> AgentResponse:
         event = button_event.get()
@@ -519,7 +556,10 @@ class ConversationService:
                 context.__dict__.update(recovered.__dict__)
                 assert context.response is not None
                 return context.response
-        if normalized(turn.text) == "resume" and context.intent:
+        if planned_extraction.get() is not None:
+            extraction = planned_extraction.get()
+            assert extraction is not None
+        elif normalized(turn.text) == "resume" and context.intent:
             extraction = IntentExtractionResult(intent=AgentIntent.INFORMATION)
         else:
             emit("status_update", phase="interpretation_started")
@@ -532,6 +572,43 @@ class ConversationService:
             return response(
                 "Which independent operation should I handle first?",
                 ConversationStatus.CLARIFICATION,
+            )
+        if extraction.intent == AgentIntent.SUMMARY:
+            from app.agent.time import resolve
+
+            window = resolve(
+                extraction.parameters.temporal or TemporalExpression(day="today"),
+                zone,
+                self.clock,
+                read=True,
+            )
+            if window.minutes > 26 * 60:
+                return response(
+                    "Please choose one local date for the daily briefing.",
+                    ConversationStatus.CLARIFICATION,
+                )
+            effective_zone = (
+                extraction.parameters.temporal.timezone if extraction.parameters.temporal else None
+            ) or zone
+            tools.start("daily_summary")
+            summary = await DailyScheduleSummaryService(
+                tools.services.bookings, self.clock, self.work_start, self.work_end
+            ).summarize(window.start.astimezone(timezone(effective_zone)).date(), effective_zone)
+            tools.record(
+                "daily_summary", summary.meeting_count, summary.complete, summary.limitation
+            )
+            emit(
+                "summary_calculated", complete=summary.complete, meeting_count=summary.meeting_count
+            )
+            return response(
+                (
+                    f"{summary.meeting_count} known meetings; "
+                    f"{summary.scheduled_minutes:g} scheduled minutes and "
+                    f"{summary.occupied_minutes:g} unique occupied minutes. "
+                )
+                + summary.notice,
+                daily_summary=summary,
+                display_timezone=effective_zone,
             )
         if extraction.intent == AgentIntent.LIST:
 
@@ -615,6 +692,14 @@ class ConversationService:
             return response("There is no pending request to confirm or continue.")
         previous = context.parameters.model_dump()
         patch = extraction.parameters.model_dump()
+        if (
+            context.parameters.guests_unresolved
+            and extraction.parameters.attendee_email
+            and not extraction.parameters.guests
+        ):
+            patch["guests"] = [extraction.parameters.attendee_email]
+            patch["attendee_email"] = None
+            patch["guests_unresolved"] = False
         temporal = extraction.parameters.temporal
         if temporal is not None:
             old_time = previous.get("temporal") or {}
@@ -633,7 +718,9 @@ class ConversationService:
         context.parameters = ExtractedParameters.model_validate(merge(previous, patch))
         if extraction.parameters.temporal is not None:
             context.slot_candidates = []
-        context.graph_run = thread_id(self.mode, sid) + ":turn:" + str(turn.request_id)
+        scope = execution_task.get()
+        step_id = uuid5(scope, str(turn.request_id)) if scope is not None else turn.request_id
+        context.graph_run = thread_id(self.mode, sid) + ":turn:" + str(step_id)
         graph = self._graph(sid, task_id, zone, tools)
         output = await graph.ainvoke(
             {
@@ -918,6 +1005,12 @@ class ConversationService:
                 )
                 return await self._prepare(sid, zone, tools, context, request)
         if context.intent == AgentIntent.BOOK:
+            if p.guests_unresolved:
+                return response(
+                    "Provide a valid email address for each additional guest.",
+                    ConversationStatus.CLARIFICATION,
+                    questions=["guest email addresses"],
+                )
             missing = [
                 name
                 for name in ("attendee_name", "attendee_email", "duration")
@@ -997,6 +1090,33 @@ class ConversationService:
         elif window.minutes == duration and len(slots) == 1:
             chosen = slots[0]
         if chosen is None:
+            ranking = {}
+            if not p.chronological:
+                try:
+                    from app.domain.time import day_bounds
+
+                    first = slots[0].start.astimezone(timezone(effective_zone)).date()
+                    last = slots[-1].end.astimezone(timezone(effective_zone)).date()
+                    page = await tools.services.bookings.list(
+                        BookingQuery(
+                            window=TimeRange(
+                                start=day_bounds(first, effective_zone)[0],
+                                end=day_bounds(last, effective_zone)[1],
+                            )
+                        )
+                    )
+                except SchedulingError:
+                    page = None
+                ranked = SlotRankingService(self.slot_buffer, self.work_start, self.work_end).rank(
+                    slots, page, effective_zone, p.preferred_window
+                )
+                slots = tuple(s for s, _ in ranked)
+                ranking = {s.start: r for s, r in ranked}
+                emit(
+                    "slots_ranked",
+                    candidate_count=len(slots),
+                    complete=page.complete if page else False,
+                )
             visible = slots[: p.candidate_count or 3]
             context.slot_candidates = [
                 {"start": s.start.isoformat(), "end": s.end.isoformat()} for s in visible
@@ -1008,6 +1128,7 @@ class ConversationService:
                 ConversationStatus.CLARIFICATION,
                 slots=[
                     CandidateSlot(
+                        recommendation=ranking.get(s.start),
                         candidate_id=str(i),
                         ordinal=i,
                         start=s.start.astimezone(timezone(effective_zone)).isoformat(),
@@ -1035,6 +1156,7 @@ class ConversationService:
                     timezone=effective_zone,
                 ),
                 fields={f.name: f.value for f in p.fields},
+                guests=tuple(p.guests),
             )
         )
         return await self._prepare(sid, effective_zone, tools, context, request)
@@ -1055,6 +1177,10 @@ class ConversationService:
             turn_owner=turn_lease.get(),
         )
         context.pending = pending
+        if context.plan and execution_task.get():
+            for planned in context.plan.ordered_tasks:
+                if planned.task_id == execution_task.get():
+                    planned.related_action_id = pending.action_id
         async with self.sessions() as db:
             action = await ActionRepository(db).get(pending.action_id, sid, self.mode)
             assert action is not None
@@ -1068,7 +1194,7 @@ class ConversationService:
                 "original": {
                     k: v
                     for k, v in (action.payload.get("original") or {}).items()
-                    if k in {"title", "start", "end", "attendees", "status"}
+                    if k in {"title", "start", "end", "attendees", "guests", "status"}
                 }
                 or None,
                 "timezone": zone,

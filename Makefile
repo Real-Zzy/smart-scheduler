@@ -58,7 +58,7 @@ smoke-cal-lifecycle:
 chat:
 	docker compose run --rm --no-deps -it backend python /app/scripts/chat_cli.py $(ARGS)
 verify-openai:
-	PYTHONPATH=backend uv run --locked python scripts/verify_openai.py
+	PYTHONPATH=backend uv run --locked python scripts/verify_openai.py $(ARGS)
 
 .PHONY: recover
 recover:

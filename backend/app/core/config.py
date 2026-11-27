@@ -40,6 +40,10 @@ class Settings(BaseSettings):
     redis_url: SecretStr = Field(default=SecretStr("redis://localhost:6379/0"), repr=False)
     default_timezone: str = "America/New_York"
     action_expiration_seconds: int = Field(default=600, ge=1, le=86400)
+    max_plan_tasks: int = Field(default=5, ge=2, le=10)
+    working_start_hour: int = Field(default=9, ge=0, le=22)
+    working_end_hour: int = Field(default=17, ge=1, le=23)
+    slot_buffer_minutes: int = Field(default=15, ge=1, le=120)
     recovery_stale_seconds: int = Field(default=900, ge=600, le=86400)
     http_timeout_seconds: float = Field(default=15, gt=0, le=120, allow_inf_nan=False)
     readiness_timeout_seconds: float = Field(default=2, gt=0, le=15, allow_inf_nan=False)
@@ -85,6 +89,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def required_secrets(self) -> Self:
+        if self.working_start_hour >= self.working_end_hour:
+            raise ValueError("Working hours must be an increasing local window.")
         if not self.postgres_password.get_secret_value():
             raise ValueError("POSTGRES_PASSWORD is required.")
         if self.app_mode == Mode.LIVE and (

@@ -116,7 +116,9 @@ class MutationExecutionService:
                     )
                 )
                 if saved is not None:
-                    if saved.payload["request"] != request.model_dump(mode="json"):
+                    if type(request).model_validate(saved.payload["request"]).model_dump(
+                        mode="json"
+                    ) != request.model_dump(mode="json"):
                         raise InvalidRequest()
                     return self._prepared(saved)
         account_id, original, _ = await self._validate(request)
@@ -148,7 +150,9 @@ class MutationExecutionService:
                     )
                 )
                 if saved is not None:
-                    if saved.payload["request"] != request.model_dump(mode="json"):
+                    if type(request).model_validate(saved.payload["request"]).model_dump(
+                        mode="json"
+                    ) != request.model_dump(mode="json"):
                         raise InvalidRequest()
                     return self._prepared(saved)
             task = await ConversationRepository(db).create_task(session_id, Intent(kind.value), {})
@@ -336,12 +340,14 @@ class MutationExecutionService:
                 valid &= (
                     result.event_type_id == request.event_type_id
                     and request.attendee in result.attendees
+                    and set(result.guests) == set(request.guests)
                 )
             else:
                 valid &= (
                     original is not None
                     and result.event_type_id == original.event_type_id
                     and result.attendees == original.attendees
+                    and set(result.guests) == set(original.guests)
                     and (result.uid == request.uid or result.previous_uid == request.uid)
                 )
         if not valid:

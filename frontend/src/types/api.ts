@@ -19,6 +19,7 @@ export interface Session {
   original_end?: string | null;
 }
 export interface Booking {
+  guests?: string[];
   uid: string;
   title: string;
   start: string;
@@ -29,6 +30,12 @@ export interface Booking {
   replacement_uid?: string | null;
 }
 export interface Slot {
+  recommendation?: {
+    score: number;
+    factors: Record<string, number>;
+    explanation: string;
+    limitations: string[];
+  } | null;
   candidate_id: string;
   ordinal: number;
   start: string;
@@ -36,6 +43,8 @@ export interface Slot {
   timezone: string;
 }
 export interface AgentResponse {
+  plan?: TaskPlan | null;
+  daily_summary?: DailySummary | null;
   candidate_set?: string | null;
   original_start?: string | null;
   original_end?: string | null;
@@ -99,4 +108,46 @@ export interface StreamEvent {
     message?: string;
     code?: string;
   };
+}
+
+export interface DailySummary {
+  day: string;
+  timezone: string;
+  complete: boolean;
+  limitation: string | null;
+  meeting_count: number;
+  upcoming_count: number;
+  completed_count: number;
+  pending_count: number;
+  scheduled_minutes: number;
+  occupied_minutes: number;
+  working_occupied_minutes: number;
+  working_start: string;
+  working_end: string;
+  unallocated: { start: string; end: string }[];
+  longest_unallocated_minutes: number;
+  overlaps: { start: string; end: string }[];
+  earliest_start: string | null;
+  latest_end: string | null;
+  upcoming: Booking[];
+  notice: string;
+}
+export interface TaskPlan {
+  plan_id: string;
+  session_id: string;
+  mode: Mode;
+  originating_request_id: string;
+  status: string;
+  active_task_id: string | null;
+  aggregate_result: string | null;
+  ordered_tasks: {
+    task_id: string;
+    description: string;
+    intent: string;
+    status: string;
+    requires_confirmation: boolean;
+    dependencies: string[];
+    error: string | null;
+    result: { text: string; action_state: string | null } | null;
+  }[];
 }

@@ -53,6 +53,8 @@ class StreamTasks:
                 async with asyncio.timeout(180):
                     result = await execute()
                 for kind, present in (
+                    ("plan_updated", result.plan),
+                    ("daily_summary", result.daily_summary),
                     ("booking_list", result.bookings),
                     ("slot_options", result.slots),
                     ("confirmation_required", result.preview),

@@ -3,7 +3,13 @@ import { execFileSync } from "node:child_process";
 import type { Page } from "@playwright/test";
 export async function prove(
   page: Page,
-  scenario: "lifecycle" | "unknown" | "pending",
+  scenario:
+    | "lifecycle"
+    | "unknown"
+    | "pending"
+    | "dependent"
+    | "partial"
+    | "recommendations",
 ) {
   const sid = await page.evaluate(() =>
     localStorage.getItem("calpilot-session"),

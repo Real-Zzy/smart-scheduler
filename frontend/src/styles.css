@@ -1086,3 +1086,97 @@ h2 {
     font-size: 12px;
   }
 }
+
+.plan-card,
+.summary-card {
+  border: 1px solid #dbe5f3;
+  background: #fafcff;
+  border-radius: 10px;
+  padding: 17px;
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.plan-card ol {
+  list-style: none;
+  padding: 0;
+}
+.plan-task {
+  display: flex;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid #e8edf4;
+}
+.task-number {
+  background: #eaf1ff;
+  color: #2563eb;
+  border-radius: 50%;
+  min-width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+.plan-task strong {
+  font-size: 12px;
+  font-weight: 550;
+}
+.plan-task p,
+.plan-task small {
+  color: #64748b;
+  font-size: 11px;
+}
+.plan-task.active .task-number {
+  background: #2563eb;
+  color: white;
+}
+.task-error {
+  color: #a16207 !important;
+}
+.summary-metrics {
+  display: flex;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.summary-metrics strong {
+  display: block;
+  font-size: 21px;
+  color: #334155;
+}
+.summary-metrics span {
+  font-size: 10px;
+  color: #64748b;
+}
+.occupancy-track {
+  height: 8px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin: 12px 0;
+}
+.occupancy-track > div {
+  height: 100%;
+  background: #3b82f6;
+}
+.recommended-label {
+  display: block;
+  font-size: 10px;
+  color: #2563eb;
+  margin-bottom: 4px;
+}
+.recommendation-reason {
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.plan-card[data-state="unknown"],
+.plan-card[data-state="partial_failure"] {
+  border-color: #ead9b7;
+  background: #fffdf6;
+}
+.plan-card[data-state="unknown"] .badge,
+.plan-card[data-state="partial_failure"] .badge {
+  background: #fef3c7;
+  color: #92400e;
+}

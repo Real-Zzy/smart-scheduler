@@ -271,3 +271,11 @@ These overrides live only in the subshell and never overwrite .env or the owner'
 shell credentials. Cleanup retains the isolated acceptance volumes. CI uses the
 same project and synthetic settings, with an always-run cleanup step. Screenshots
 and traces are ignored local artifacts under frontend/test-results.
+
+## Phase 6 advanced extension
+
+The same shared service now coordinates bounded persisted plans and independent
+mutation approvals, deterministic daily summaries, explainable provider-slot ranking
+and primary-attendee/additional-guest contracts. No new Agent, service container or
+schema migration is introduced. See [advanced features](advanced-agent-features.md)
+and [Phase 6 results](../development/phase6-report.md) for verified scope and limits.

@@ -1,5 +1,6 @@
 """Explicit two-request synthetic OpenAI diagnostic; no Cal.com integration or writes."""
 
+import argparse
 import asyncio
 import json
 import sys
@@ -12,7 +13,7 @@ from app.integrations.llm.provider import LanguageError
 from app.schemas.agent import AgentIntent
 
 
-async def verify() -> int:
+async def verify(advanced: bool = False) -> int:
     import os
 
     values = dotenv_values(os.getenv("CALPILOT_ENV_FILE", ".env"))
@@ -37,6 +38,41 @@ async def verify() -> int:
             assert result.intent == AgentIntent.BOOK and result.parameters.duration == 30
             assert result.parameters.attendee_email == "founder@example.com"
             print(json.dumps({"check": method, "status": "VERIFIED", **provider.last_metadata}))
+        if advanced:
+            cases = [
+                (
+                    (
+                        "Cancel my meeting with Alex and book a 30 minute meeting "
+                        "with Sarah, sarah@example.com at the freed-up time."
+                    ),
+                    AgentIntent.CANCEL,
+                ),
+                ("Summarize my schedule tomorrow.", AgentIntent.SUMMARY),
+                (
+                    (
+                        "Book a 30 minute meeting tomorrow with Alex, "
+                        "alex@example.com, preferably morning, guests guest@example.com."
+                    ),
+                    AgentIntent.BOOK,
+                ),
+            ]
+            for prompt, intent in cases:
+                result = await provider.extract(prompt, None, "function_calling")
+                assert result.intent == intent
+                if intent == AgentIntent.CANCEL:
+                    assert len(result.tasks) == 2 and result.tasks[1].use_freed_time
+                if intent == AgentIntent.BOOK:
+                    assert result.parameters.preferred_window == "morning"
+                    assert result.parameters.guests == ["guest@example.com"]
+                print(
+                    json.dumps(
+                        {
+                            "check": "advanced_" + intent.value,
+                            "status": "VERIFIED",
+                            **provider.last_metadata,
+                        }
+                    )
+                )
         return 0
     except LanguageError as error:
         print(json.dumps({"status": "BLOCKED", "model": model, "error_code": error.code}))
@@ -54,4 +90,11 @@ async def verify() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(asyncio.run(verify()))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--advanced",
+        action="store_true",
+        help="Also verify three synthetic Phase 6 extraction contracts; paid calls.",
+    )
+    args = parser.parse_args()
+    sys.exit(asyncio.run(verify(args.advanced)))

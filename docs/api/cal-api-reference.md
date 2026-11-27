@@ -208,3 +208,14 @@ rescheduling for subsequent retrieval, cancellation or rescheduling. Preserve
 previous-UID linkage for audit/history rather than continuing to target the old UID.
 A malformed or unverifiable result remains uncertain under the existing policy;
 never guess a replacement UID or automatically retry a write.
+
+## Phase 6 additional guest contract
+
+The official [create booking documentation](https://cal.com/docs/api-reference/v2/bookings/create-a-booking)
+(version 2026-02-25) accepts a primary attendee and optional guests email array.
+CalPilot sends that documented field for ordinary supported events, deduplicates
+validated addresses and includes them in immutable approval previews. Returned
+guest evidence must match; rescheduling must preserve it. Event-specific restrictions
+are enforced by the provider, and guest calendars are not independently checked.
+HTTP-mocked serialization and Mock lifecycle tests do not constitute live guest
+verification. Updated live extraction and live multi-attendee booking are NOT_TESTED.

@@ -646,7 +646,6 @@ and tested at the phase that introduces them; diagram presence does not establis
 library compatibility. [Verification records](../development/phase0-report.md)
 state exactly which checks were actually executed, including Mermaid status.
 
-
 ## Phase 5 browser extension
 
 The React/Nginx workspace now wraps the shared conversation, confirmation and recovery
@@ -654,3 +653,11 @@ services with typed REST/SSE transport, local browser security and explicitly sc
 shared Mock scheduling. Existing architecture diagrams and authorization invariants
 are preserved. See [web application](web-application.md) for actual contracts and
 [Phase 5 results](../development/phase5-report.md) for verification status.
+
+## Phase 6 advanced extension
+
+The same shared service now coordinates bounded persisted plans and independent
+mutation approvals, deterministic daily summaries, explainable provider-slot ranking
+and primary-attendee/additional-guest contracts. No new Agent, service container or
+schema migration is introduced. See [advanced features](advanced-agent-features.md)
+and [Phase 6 results](../development/phase6-report.md) for verified scope and limits.

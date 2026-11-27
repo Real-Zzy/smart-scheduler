@@ -2,7 +2,7 @@
 
 import logging
 from datetime import datetime, timedelta
-from uuid import UUID, uuid4
+from uuid import UUID, uuid4, uuid5
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -45,7 +45,7 @@ def preview(action: Action, zone: str) -> AgentResponse:
             "original": {
                 k: v
                 for k, v in (action.payload.get("original") or {}).items()
-                if k in {"title", "start", "end", "attendees", "status"}
+                if k in {"title", "start", "end", "attendees", "guests", "status"}
             }
             or None,
             "timezone": zone,
@@ -140,18 +140,32 @@ class TurnRecoveryService:
                 else ConversationContext()
             )
             action = None
-            if message.details.get("action_id"):
-                action = await self.actions.owned(db, UUID(message.details["action_id"]))
-            else:
-                action = await db.scalar(
-                    select(Action)
-                    .where(
-                        Action.session_id == owner.id,
-                        Action.mode == self.actions.mode,
-                        Action.idempotency_key == "agent:" + message.details["request_id"],
-                    )
-                    .with_for_update()
+            scoped_key = (
+                "agent:"
+                + str(uuid5(UUID(message.details["plan_task_id"]), message.details["request_id"]))
+                if message.details.get("plan_task_id")
+                else "agent:" + message.details["request_id"]
+            )
+            action = await db.scalar(
+                select(Action)
+                .where(
+                    Action.session_id == owner.id,
+                    Action.mode == self.actions.mode,
+                    Action.idempotency_key == scoped_key,
                 )
+                .with_for_update()
+            )
+            if action is None and message.details.get("action_id"):
+                action = await self.actions.owned(db, UUID(message.details["action_id"]))
+            if action is not None and context.plan and action.idempotency_key == scoped_key:
+                for item in context.plan.ordered_tasks:
+                    if str(item.task_id) == message.details.get("plan_task_id"):
+                        item.related_action_id = action.id
+                        item.status = (
+                            "waiting_approval"
+                            if action.state == ActionState.PENDING
+                            else item.status
+                        )
             if action is not None:
                 if payload_hash(action.payload) != action.payload_hash:
                     raise AuthorizationFailure()

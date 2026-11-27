@@ -516,6 +516,12 @@ export default function App() {
           >
             Close agenda
           </Button>
+          <Button
+            disabled={!sid || chat.busy}
+            onClick={() => void chat.send("Give me my daily briefing")}
+          >
+            Daily briefing
+          </Button>
           <Agenda
             data={agenda.data}
             loading={agenda.isLoading}

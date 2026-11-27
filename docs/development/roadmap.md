@@ -20,7 +20,7 @@ the prior 52 infrastructure tests and configured OpenAI diagnostics remain
 historical results. See the [Phase 3 report](phase3-report.md), which preserves
 failed Docker attempts and records the successful final verification.
 Phase 4 reliability is ACCEPTED with 180 offline tests, 77 real-service tests and packaged normal/recovery verification; see
-[Phase 4 results](phase4-report.md). Phase 5 is ACCEPTED with 182 offline, 81 real-service, 16 frontend and six browser tests; see [Phase 5 results](phase5-report.md). Phases 6–8 are **NOT STARTED**. See
+[Phase 4 results](phase4-report.md). Phase 5 is ACCEPTED with 182 offline, 81 real-service, 16 frontend and six browser tests; see [Phase 5 results](phase5-report.md). Phase 6 is ACCEPTED with 194 offline, 92 real-service, 18 frontend and nine browser tests; see [Phase 6 results](phase6-report.md). Phases 7–8 are **NOT STARTED**. See
 [Phase 1 results](phase1-report.md) and the historical [Phase 0 report](phase0-report.md).
 These are engineering gates within a five-day challenge, not nine separate days.
 

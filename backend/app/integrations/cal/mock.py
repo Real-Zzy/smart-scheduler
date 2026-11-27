@@ -212,6 +212,7 @@ class MockCalProvider:
                     end=query.window.end,
                     status=BookingStatus.ACCEPTED,
                     attendees=(request.attendee,),
+                    guests=request.guests,
                     host_ids=(1,),
                     title="Synthetic test meeting",
                 )

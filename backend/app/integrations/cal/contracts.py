@@ -67,6 +67,7 @@ class BookingData(External):
     start: AwareDatetime
     end: AwareDatetime
     attendees: list[AttendeeData]
+    guests: list[str] = Field(default_factory=list)
     hosts: list[HostData]
     title: str = ""
     rescheduledFromUid: str | None = None

@@ -1,3 +1,4 @@
+import { PlanCard, DailySummaryCard } from "./AdvancedCards";
 import {
   CalendarClock,
   CheckCircle2,
@@ -74,7 +75,9 @@ export function ResponseCards({
   const expired = !!pending && Date.parse(pending.expires_at) <= Date.now();
   return (
     <>
+      {r.plan && <PlanCard plan={r.plan} />}
       <p className="message-text">{r.text}</p>
+      {r.daily_summary && <DailySummaryCard summary={r.daily_summary} />}
       {r.questions?.map((q) => (
         <p key={q.replaceAll("_", " ")} className="question">
           {q.replaceAll("_", " ")}
@@ -90,6 +93,9 @@ export function ResponseCards({
             >
               <CalendarClock size={16} />
               <span>
+                {s.recommendation && s.ordinal === 1 && (
+                  <strong className="recommended-label">Recommended</strong>
+                )}
                 {dateTime(s.start, zone)}
                 <small>
                   {clock(s.start, zone)} – {clock(s.end, zone)} ·{" "}
@@ -98,6 +104,14 @@ export function ResponseCards({
                   )}{" "}
                   min
                 </small>
+                {s.recommendation && (
+                  <small className="recommendation-reason">
+                    {s.recommendation.explanation}
+                  </small>
+                )}
+                {s.recommendation?.limitations.some((l) =>
+                  l.includes("partial"),
+                ) && <small>Limited ranking evidence</small>}
               </span>
             </Button>
           ))}

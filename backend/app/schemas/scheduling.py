@@ -118,6 +118,7 @@ class Booking(TimeRange):
     event_type_id: Identifier
     status: BookingStatus
     attendees: tuple[BookingAttendee, ...]
+    guests: tuple[str, ...] = ()
     host_ids: tuple[int, ...]
     title: str = ""
     previous_uid: Uid | None = None
@@ -165,6 +166,21 @@ class CreateBookingRequest(Contract):
     duration: Annotated[int, Field(gt=0, le=1440)]
     attendee: BookingAttendee
     fields: dict[str, str | int | bool] = Field(default_factory=dict)
+    guests: tuple[str, ...] = Field(default=(), max_length=10)
+
+    @field_validator("guests")
+    @classmethod
+    def valid_guests(cls, values: tuple[str, ...]) -> tuple[str, ...]:
+        return tuple(
+            dict.fromkeys(BookingAttendee.email_address(x.strip().casefold()) for x in values)
+        )
+
+    @model_validator(mode="after")
+    def distinct_primary(self) -> Self:
+        object.__setattr__(
+            self, "guests", tuple(x for x in self.guests if x != self.attendee.email.casefold())
+        )
+        return self
 
     @field_validator("start")
     @classmethod

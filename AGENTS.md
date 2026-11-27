@@ -12,7 +12,8 @@ privacy verification and isolated cleanup. Read docs/development/phase3-report.m
 and docs/architecture/agent-implementation.md for actual checks and limitations.
 Phase 4 is accepted. Read docs/development/phase4-report.md
 and docs/architecture/reliability-and-recovery.md. Phase 5 is accepted. Read docs/development/phase5-report.md and
-docs/architecture/web-application.md. Do not start Phase 6.
+docs/architecture/web-application.md. Phase 6 is accepted; read docs/development/phase6-report.md and
+docs/architecture/advanced-agent-features.md. Do not start Phase 7.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.
@@ -163,3 +164,18 @@ blocked. Never equate offline test success with PostgreSQL/Redis integration suc
 - Only frontend localhost:3000 is published by default. Use compose.dev.yml for backend access.
 - Use Node 22.22.2, frontend/package-lock.json and npm ci. Keep backend lock/migrations frozen.
 - Browser tests require isolated Mock Mode and synthetic data; never automate Live approvals.
+
+## Phase 6 advanced boundaries
+
+- Plans run sequentially through the same single-intent workflow. Validate bounded
+  indexed dependencies; trusted logic determines each mutation's approval requirement.
+- Scope preparation identity by planned task and actual request. Clear inherited
+  button consent for internal steps. Never transform proposed text into authorization.
+- Persist plan/child state under TurnLease; find scoped orphan actions after interruption.
+  Only authoritative action success completes a mutation task. UNKNOWN blocks dependents.
+- Use actual provider bookings for summary arithmetic and actual availability for ranking.
+  Unallocated intervals are not verified availability; partial evidence stays partial.
+- Guest emails are additional participants, not independently availability-checked bookers.
+  Include them in immutable previews and verify returned/preserved participant evidence.
+- Updated live extraction and guest contracts need separate explicit live verification;
+  historical diagnostics do not prove the new schema. Do not run paid checks by default.
