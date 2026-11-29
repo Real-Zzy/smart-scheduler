@@ -234,4 +234,5 @@ metadata spans while automatic private tracing stays disabled. No product hybrid
 mode, schema or scheduling authorization change is introduced. See
 [evaluation and observability](evaluation-and-observability.md) and
 [Phase 7 report](../development/phase7-report.md) for actual results, model-quality
-shortfalls and pending owner-controlled verification. Phase 8 is not started.
+shortfalls and pending owner-controlled verification. Current delivery status is
+in the [Phase 8 report](../development/phase8-report.md).

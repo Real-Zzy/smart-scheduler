@@ -16,11 +16,13 @@ from app.integrations.cal.provider import SchedulingProvider
 from app.runtime.redis import RuntimeStore
 from app.services.account import AccountService
 from app.services.availability import AvailabilityService
+from app.services.availability_diagnostics import AvailabilityDiagnosticService
 from app.services.bookings import BookingService
 from app.services.cancellation import CancellationService
 from app.services.event_types import EventTypeService
 from app.services.mutation_execution import MutationExecutionService
 from app.services.rescheduling import RescheduleService
+from app.services.working_hours import WorkingHoursService
 
 
 class SchedulingServices:
@@ -35,9 +37,13 @@ class SchedulingServices:
     ) -> None:
         self.provider = provider
         self.account = AccountService(provider, cache)
+        self.working_hours = WorkingHoursService(provider, self.account)
         self.event_types = EventTypeService(provider, self.account, cache)
         self.availability = AvailabilityService(provider, self.event_types, clock)
         self.bookings = BookingService(provider, self.account, self.event_types, clock)
+        self.availability_diagnostics = AvailabilityDiagnosticService(
+            provider, self.account, self.bookings
+        )
         self.cancellation = CancellationService(self.bookings)
         self.rescheduling = RescheduleService(self.bookings, self.availability)
         self.mutations = MutationExecutionService(

@@ -1,18 +1,32 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { Button } from "../../components/ui/button";
 export function Composer({
   busy,
   onSend,
+  conversationId,
 }: {
   busy: boolean;
+  conversationId?: string | null;
   onSend: (text: string) => Promise<boolean>;
 }) {
   const [draft, setDraft] = useState("");
+  const previous = useRef(conversationId);
+  const current = useRef(conversationId);
+  current.current = conversationId;
+  useEffect(() => {
+    if (previous.current != null && previous.current !== conversationId)
+      setDraft("");
+    previous.current = conversationId;
+  }, [conversationId]);
   async function send() {
     if (busy || !draft.trim()) return;
-    const text = draft;
-    if (await onSend(text))
+    const text = draft,
+      session = conversationId;
+    if (
+      (await onSend(text)) &&
+      (current.current === session || session == null)
+    )
       setDraft((current) => (current === text ? "" : current));
   }
   return (

@@ -8,7 +8,7 @@ from pydantic import Field
 
 from app.domain.enums import ActionState, Mode
 from app.schemas.agent import AgentResponse, Model, UserTurn
-from app.schemas.scheduling import PreparedOperation
+from app.schemas.scheduling import EventTypeSettings, PreparedOperation
 
 
 class NewSession(Model):
@@ -27,6 +27,7 @@ class SessionView(Model):
     updated_at: datetime
     archived: bool = False
     pending: PreparedOperation | None = None
+    expired_pending: PreparedOperation | None = None
     candidate_set: str | None = None
 
 
@@ -66,3 +67,7 @@ class BrowserConfig(Model):
     model_configured: bool
     csrf: str
     provider: Literal["simulated", "configured", "unconfigured"]
+
+
+class EditableEventType(EventTypeSettings):
+    id: int

@@ -4,7 +4,9 @@ async function start(page: Page) {
   await page.goto("/");
   await expect(page.getByText("MOCK MODE", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Start a conversation" }).click();
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
 }
 async function send(page: Page, text: string) {
   const input = page.getByRole("textbox", { name: "Message CalPilot" });
@@ -16,7 +18,9 @@ async function send(page: Page, text: string) {
 }
 async function confirm(page: Page, label: string) {
   await page.getByRole("button", { name: label, exact: true }).click();
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await expect(
     page.getByRole("button", { name: label, exact: true }),
   ).toHaveCount(0);
@@ -66,7 +70,9 @@ test("rejected prerequisite preserves a completed read and restores blocked plan
   await confirm(page, "Confirm booking");
   await send(page, "List my meetings next week and " + dependent);
   await page.getByRole("button", { name: "Reject", exact: true }).click();
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await expect(page.getByLabel("Task plan").last()).toContainText(
     "partial failure",
   );
@@ -123,6 +129,8 @@ test("daily facts and actual recommended slots remain separate from booking appr
   await expect(
     page.getByRole("button", { name: "Confirm booking", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await prove(page, "recommendations");
 });

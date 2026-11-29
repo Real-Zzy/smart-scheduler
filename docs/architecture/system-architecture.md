@@ -2,24 +2,35 @@
 
 ## Status and architectural contract
 
-This is the canonical approved **target architecture**, documented in Phase 0 on
-2026-11-25. Phase 0 is accepted. Phase 1 now implements a FastAPI health foundation, typed
-settings, five-table Alembic migration, repositories, Redis runtime helpers,
-AsyncRedisSaver infrastructure and three-service Compose configuration. Real
-container verification now passes: Phase 1 is accepted with real PostgreSQL/Redis
-integrations, image build, healthy services and persistence across recreation.
-Phase 2 adds deterministic scheduling and its durable mutation boundary; Phase 3
-adds conversational workflows and the CLI. Phase 4 implements conservative
-reconciliation; Phase 5 adds the frontend, local REST/confirmation and SSE transport. P1 and
-P2 diagrams describe future scope, not implemented or required Phase 0 behavior.
-See [requirements](../development/requirements.md), [roadmap](../development/roadmap.md)
-and the [ADRs](../adr/0001-modular-monolith.md) before implementation.
+This is the approved architecture of the delivered Python modular monolith.
+Phases 0–6 are accepted; Phase 7 engineering and Phase 7.1 functional remediation
+pass local gates, with documented model-quality limitations. Phase 8 prepares
+reviewer reproduction and delivery; live browser acceptance, the recording and
+release-commit remote CI remain owner-controlled checks.
 
-CalPilot is a single-user conversational scheduling assistant, implemented as a
-Python modular monolith. Natural language is the primary interface. The target
-React workspace has conversation history on the left, streaming chat, booking
-cards, slot selection and confirmation in the center, and an agenda on the right.
-A P1 developer panel can expose safe tool status and latency.
+The sixteen diagrams originated as target design in Phase 0. They describe logical
+boundaries, not sixteen deployed services. Deployment (diagram 4), action states
+(diagram 12), execution-event SSE (diagram 13) and provider modes (diagram 14) below
+are reconciled with the delivered runtime. Historical phase-boundary sections
+retain what was implemented at that phase; they are not current feature exclusions.
+The focused implementation documents cover actual transport, recovery, advanced
+features and evaluation. P2 contact memory, saved preferences, full calendar
+visualization and cloud deployment remain unsupported.
+
+See [requirements](../development/requirements.md), [roadmap](../development/roadmap.md),
+[ADRs](../adr/0001-modular-monolith.md) and
+[final capability evidence](../delivery/final-verification.md).
+
+The owner later authorized [owned event-type editing](event-type-editing.md): four
+settings, before/after approval and the same durable execution boundary. Migration
+0002 extends task/action kinds while preserving frozen revision 0001. The subsequent
+[owned event-type creation](event-type-creation.md) extension uses a full preview and
+independent confirmation; revision 0003 preserves both prior migrations.
+The later [read-only working-hours view](working-hours.md) reads the provider default
+schedule through the same scoped scheduling services, without writes or schema changes.
+[Empty-slot diagnostics](availability-diagnostics.md) now add bounded checks of actual
+event-specific schedules, overlapping bookings and requested-window duration; the
+existing Action Controller and fresh dispatch checks remain unchanged.
 
 ## Boundaries and invariants
 
@@ -67,7 +78,7 @@ Resolve relative dates with an explicit reference instant. Clarify ambiguous tim
 DST gaps/folds and ambiguous booking matches before preparation. Only actual
 provider data may supply event type IDs or booking UIDs.
 
-## Phase 1 implementation boundaries
+## Historical Phase 1 implementation boundaries
 
 The backend package is `backend/app`, imported as `app` with `PYTHONPATH=backend`.
 The root manifest and lockfile are shared by local tools and the image. Only health
@@ -92,7 +103,7 @@ critical authorization still belongs to PostgreSQL. Full operating instructions,
 actual validation limits and acceptance status are in the
 [Phase 1 report](../development/phase1-report.md).
 
-## Phase 2 implementation boundaries
+## Historical Phase 2 implementation boundaries
 
 CalClient owns a single reusable HTTPX client and a finite, host-pinned operation
 map. LiveCalProvider validates external envelopes and normalizes them to immutable
@@ -127,10 +138,11 @@ UID after rescheduling before subsequent reads or mutations. The
 Phase 3 now implements the conversational service and CLI documented in
 [Agent implementation](agent-implementation.md); its verification is recorded in
 the [Phase 3 report](../development/phase3-report.md).
-All sixteen diagrams below remain canonical target architecture. The Phase 5 web
-document distinguishes implemented transport from later advanced features.
+The diagrams below retain the approved logical design; delivered deployment and
+streaming labels are updated. Focused implementation documents distinguish current
+behavior from historical and unsupported scope.
 
-## Phase 4 implementation boundary
+## Historical Phase 4 implementation boundary
 
 The existing state machine now has on-demand scoped reconciliation and stale-action
 recovery. Dispatch-intent and turn-publication fencing preserve PostgreSQL authority;
@@ -239,7 +251,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Browser[Browser] -->|127.0.0.1:8080 only host port| Front
+    Browser[Browser] -->|127.0.0.1:3000 only host port| Front
     subgraph Network[Private Docker Compose network]
         Front[Nginx frontend container] -->|REST and unbuffered SSE| Back[FastAPI backend container]
         Back --> PG[PostgreSQL container]
@@ -252,16 +264,16 @@ flowchart LR
     Back -.->|Optional HTTPS| Trace[LangSmith]
 ```
 
-Phase 1 implements four primary services, health checks, health-based startup
-ordering, environment configuration and reproducible multi-stage builds. Backend,
-PostgreSQL and Redis have no host ports by default. Nginx serves the production Vite
-build and proxies REST and SSE with buffering disabled and suitable read timeouts.
-Use a private service network and permit backend external HTTPS egress; an entirely
-internal Docker network alone would prevent provider access. Redis image and
-AsyncRedisSaver compatibility, including required Search/JSON capabilities, must
-be verified and pinned together in Phase 1. Persistent volumes and database backups
-have separate retention policies. Bind frontend publishing to localhost: no login
-or registration exists, so remote exposure is outside the approved deployment.
+The delivered Compose deployment has four services with health-based startup.
+Backend, PostgreSQL and Redis have no published host ports. Nginx serves the built
+React assets and proxies REST and unbuffered SSE. Only the development override
+publishes backend loopback access. The reviewer override uses loopback port 13000
+by default, separate synthetic volumes and matching allowed origins.
+
+The private bridge permits outbound provider HTTPS in Live Mode. Redis JSON/Search
+and the official saver are covered by real-service tests. Ordinary shutdown retains
+named volumes. This local application has no public authentication and must not be
+exposed to the internet.
 
 ## Diagram 5 — PostgreSQL ER Diagram
 
@@ -547,8 +559,8 @@ sequenceDiagram
     Service->>Cal: GET data
     Cal-->>Service: Actual data
     Service-->>Graph: Typed result
-    Graph-->>API: Structured data and text deltas
-    API-->>React: data and text_delta events
+    Graph-->>API: Actual typed response and tool execution events
+    API-->>React: Structured results and response events
     Graph-->>API: Persisted action confirmation request
     API-->>React: confirmation_required event
     React->>API: Confirm action ID and payload identity
@@ -561,13 +573,17 @@ sequenceDiagram
     API-->>React: Final structured outcome and response
 ```
 
-Target events carry a protocol version, session ID, request correlation ID,
-monotonic sequence/event ID, type and typed payload. Planned types include status,
-text_delta, data, confirmation_required, error and done. SSE is server-to-client;
-messages and confirmations use REST. Persist terminal operation outcomes outside
-the stream. Phase 5 uses durable-history recovery, with no Last-Event-ID replay; reconnect
-never executes a tool again. Disconnect cancellation applies to disposable
-read work only, not already dispatched mutations.
+Implemented envelopes contain event_id, request_id, session_id, type, timestamp
+and typed data. Actual types include message_start, status_update, tool_start,
+tool_end, booking_list, slot_options, confirmation_required, action_result,
+recovery_required, response, error and done, with advanced plan/summary/ranking
+and sanitized metrics events. There are no text_delta or fabricated token events.
+SSE is server-to-client; chat and confirmation use validated same-origin requests.
+
+Business outcomes persist independently of the stream. Reload retrieves durable
+history; Last-Event-ID replay is not implemented. Disconnect does not undo or
+silently repeat an admitted mutation. UNKNOWN blocks dependent writes and uses
+read-only reconciliation, never automatic redispatch.
 
 ## Diagram 14 — Live Mode and Mock Mode
 
@@ -577,7 +593,7 @@ flowchart TD
     Common --> Safety[Shared validation and Action Controller]
     Safety --> Mode{Server selected providers}
     Mode -->|Live| Live[CalClient and OpenAI adapter]
-    Mode -->|Mock| Mock[In-memory scheduling fixture provider and deterministic LLM]
+    Mode -->|Mock| Mock[Redis-persisted synthetic scheduler and deterministic LLM]
     Live --> External[HTTPS external APIs]
     Mock --> Isolated[Isolated mock data; no external calls]
     Common --> Durable[PostgreSQL mode and session scoped records]
@@ -588,7 +604,7 @@ Mock Mode uses the same confirmation policies and workflows. Provider selection 
 server controlled, not supplied as a tool argument. Isolate fixtures by session;
 CI defaults to mock providers and never receives external credentials. The Phase 0
 verification command is an explicit developer diagnostic: it reads Cal.com when a
-key is provided, independently of the future application's APP_MODE setting.
+key is provided, independently of the application's APP_MODE setting.
 
 ## Diagram 15 — Multi-intent Workflow (P1)
 
@@ -669,4 +685,5 @@ metadata spans while automatic private tracing stays disabled. No product hybrid
 mode, schema or scheduling authorization change is introduced. See
 [evaluation and observability](evaluation-and-observability.md) and
 [Phase 7 report](../development/phase7-report.md) for actual results, model-quality
-shortfalls and pending owner-controlled verification. Phase 8 is not started.
+shortfalls and pending owner-controlled verification. Phase 8 delivery status is
+recorded in the [final verification](../delivery/final-verification.md).

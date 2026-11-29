@@ -6,7 +6,7 @@ async function start(page: Page) {
   await page.getByRole("button", { name: "Start a conversation" }).click();
   await expect(
     page.getByRole("textbox", { name: "Message CalPilot" }),
-  ).toBeVisible();
+  ).toBeEnabled();
 }
 async function say(page: Page, text: string) {
   const box = page.getByRole("textbox", { name: "Message CalPilot" });
@@ -24,13 +24,18 @@ async function approve(page: Page, label: string) {
   const button = page.getByRole("button", { name: label, exact: true });
   if (label === "Confirm booking") await button.dblclick();
   else await button.click();
-  await expect(button).toHaveCount(0);
+  await expect(button).toHaveCount(0, { timeout: 30000 });
   await expect(page.getByText(/Operation verified/).last()).toBeVisible();
 }
 test("complete scheduling lifecycle through React, Nginx and shared Agent", async ({
   page,
 }) => {
-  await start(page);
+  test.setTimeout(120000);
+  await page.goto("/");
+  await expect(page.getByText("MOCK MODE", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await say(page, "Book a 30 minute meeting next Monday afternoon in UTC");
   await expect(
     page.getByText(/Please provide attendee name, attendee email/),
@@ -40,6 +45,9 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
     page
       .getByRole("group", { name: "Available slots" })
       .or(page.getByLabel("Available slots")),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/type another start time and time zone/),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/slots.png", fullPage: true });
   await page.getByLabel("Available slots").getByRole("button").first().click();
@@ -53,8 +61,35 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
     path: "test-results/confirmation.png",
     fullPage: true,
   });
+  await expect(page.locator("details.confirmation-card[open]")).toHaveCount(1);
   await prove(page, "pending");
   await approve(page, "Confirm booking");
+  await say(
+    page,
+    "please check if the meeting I just booked exists in the calendar",
+  );
+  await expect(
+    page.getByText(/referenced Cal.com booking exists/),
+  ).toBeVisible();
+  const selectedDate = new Date();
+  const weekday = (selectedDate.getUTCDay() + 6) % 7;
+  selectedDate.setUTCDate(selectedDate.getUTCDate() + 7 - weekday);
+  const day = selectedDate.toISOString().slice(0, 10);
+  await page.getByLabel("Agenda date").fill(day);
+  await expect(
+    page.locator(".agenda-panel").getByText("Synthetic test meeting"),
+  ).toBeVisible();
+  selectedDate.setUTCDate(selectedDate.getUTCDate() + 2);
+  await page
+    .getByLabel("Agenda date")
+    .fill(selectedDate.toISOString().slice(0, 10));
+  await expect(
+    page.locator(".agenda-panel").getByText("No bookings on this date"),
+  ).toBeVisible();
+  await page.getByLabel("Agenda date").fill(day);
+  await expect(
+    page.locator(".agenda-panel").getByText("Synthetic test meeting"),
+  ).toBeVisible();
   await say(page, "List my meetings next week");
   await expect(page.getByText("Synthetic test meeting").first()).toBeVisible();
   await page.screenshot({
@@ -65,12 +100,30 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
   await expect(
     page.getByRole("button", { name: "Confirm reschedule" }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Original meeting" }).last(),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "New schedule" }).last(),
+  ).toBeVisible();
   await approve(page, "Confirm reschedule");
   await expect(page.getByText(/Previous time:/).last()).toBeVisible();
   await expect(page.getByText(/New time:/).last()).toBeVisible();
   await say(page, "Actually, cancel it");
   await expect(
     page.getByRole("button", { name: "Confirm cancellation" }),
+  ).toBeVisible();
+  await expect(page.locator("details.confirmation-card[open]")).toHaveCount(1);
+  await say(page, '"confirm cancel"');
+  await expect(page.locator("details.confirmation-card[open]")).toHaveCount(1);
+  await expect(
+    page.getByRole("region", { name: "Meeting to cancel" }).last(),
+  ).toBeVisible();
+  await expect(
+    page
+      .locator(".message.assistant")
+      .last()
+      .getByRole("button", { name: "Confirm cancellation" }),
   ).toBeVisible();
   await approve(page, "Confirm cancellation");
   await expect(page.getByText("Operation verified · cancelled")).toBeVisible();
@@ -105,6 +158,10 @@ test("reload restores exact pending preview without dispatch and stale preview c
   await expect(
     page.getByRole("button", { name: "Confirm booking" }),
   ).toHaveCount(1);
+  await page
+    .getByText("Previous approval preview", { exact: true })
+    .first()
+    .click();
   await expect(page.getByText(/Historical preview/).first()).toBeVisible();
   await approve(page, "Confirm booking");
   await page
@@ -113,7 +170,9 @@ test("reload restores exact pending preview without dispatch and stale preview c
   await expect(
     page.getByRole("heading", { name: "New conversation", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox")).toBeEnabled();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await say(page, "List my meetings next week");
   await expect(page.getByText("Synthetic test meeting").first()).toBeVisible();
 });
@@ -137,7 +196,9 @@ test("empty workspace and mobile layout remain usable", async ({ page }) => {
   await page.screenshot({ path: "test-results/tablet.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Start a conversation" }).click();
-  await expect(page.getByRole("textbox")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await expect
     .poll(() =>
       page.evaluate(
@@ -151,7 +212,9 @@ test("empty workspace and mobile layout remain usable", async ({ page }) => {
     .click();
   await page.getByRole("button", { name: "Toggle agenda" }).click();
   await page.getByRole("button", { name: "Close agenda", exact: true }).click();
-  await expect(page.getByRole("textbox")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   await page.screenshot({ path: "test-results/mobile.png", fullPage: true });
 });
 
@@ -247,7 +310,9 @@ test("switching conversations detaches a delayed old stream without copying its 
       /* The old transport is intentionally aborted on session switch. */
     }
   });
-  await page.getByRole("textbox").fill("List my meetings next week");
+  await page
+    .getByRole("textbox", { name: "Message CalPilot" })
+    .fill("List my meetings next week");
   await page.getByRole("button", { name: "Send message" }).click();
   await received;
   await page
@@ -257,7 +322,9 @@ test("switching conversations detaches a delayed old stream without copying its 
   await expect(
     page.getByRole("heading", { name: "Other conversation", exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveValue("");
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toHaveValue("");
   await expect(
     page.getByText("Cal.com bookings are listed below."),
   ).toHaveCount(0);

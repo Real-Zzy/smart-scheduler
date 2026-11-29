@@ -1,0 +1,31 @@
+# Isolated, credential-free reviewer and browser-test deployment.
+# Requires Docker Compose 2.24.4+ for !override. Never use this for Live Mode.
+name: calpilot-phase5-acceptance
+services:
+  frontend:
+    ports: !override ["127.0.0.1:${CALPILOT_REVIEW_PORT:-13000}:80"]
+  backend:
+    environment:
+      APP_ENV: test
+      APP_MODE: mock
+      POSTGRES_DB: calpilot_acceptance
+      POSTGRES_USER: calpilot_acceptance
+      POSTGRES_PASSWORD: isolated-stack-only
+      CAL_API_KEY: ""
+      OPENAI_API_KEY: ""
+      OPENAI_MODEL: ""
+      LANGSMITH_API_KEY: ""
+      LANGSMITH_TRACING: "false"
+      CALPILOT_SANITIZED_TRACING: "false"
+      WEB_ORIGINS: http://localhost:${CALPILOT_REVIEW_PORT:-13000},http://127.0.0.1:${CALPILOT_REVIEW_PORT:-13000}
+  postgres:
+    environment:
+      POSTGRES_DB: calpilot_acceptance
+      POSTGRES_USER: calpilot_acceptance
+      POSTGRES_PASSWORD: isolated-stack-only
+    volumes: !override [review_postgres_data:/var/lib/postgresql/data]
+  redis:
+    volumes: !override [review_redis_data:/data]
+volumes:
+  review_postgres_data:
+  review_redis_data:

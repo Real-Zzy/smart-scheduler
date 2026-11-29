@@ -4,11 +4,18 @@ from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.advanced import DailySummary, SlotRecommendation
 from app.schemas.recovery import RecoveryInfo
-from app.schemas.scheduling import Booking, BookingFilter, PreparedOperation
+from app.schemas.scheduling import (
+    Booking,
+    BookingFilter,
+    CreateEventTypeRequest,
+    EventTypeSettings,
+    PreparedOperation,
+    UpdateEventTypeRequest,
+)
 
 
 class Model(BaseModel):
@@ -16,6 +23,8 @@ class Model(BaseModel):
 
 
 class AgentIntent(StrEnum):
+    CREATE_EVENT_TYPE = "create_event_type"
+    EDIT_EVENT_TYPE = "edit_event_type"
     SUMMARY = "daily_summary"
     BOOK = "book"
     LIST = "list"
@@ -185,8 +194,16 @@ class TaskPlan(Model):
 
 
 class UserTurn(Model):
+    event_type_edit: UpdateEventTypeRequest | None = None
+    event_type_create: CreateEventTypeRequest | None = None
     request_id: UUID = Field(default_factory=uuid4)
     text: str = Field(min_length=1, max_length=4000)
+
+    @model_validator(mode="after")
+    def one_configuration_draft(self) -> "UserTurn":
+        if self.event_type_edit is not None and self.event_type_create is not None:
+            raise ValueError("Submit only one event type operation at a time.")
+        return self
 
 
 class ConversationStatus(StrEnum):
@@ -220,6 +237,8 @@ class ToolResult(Model):
 
 
 class AgentResponse(Model):
+    event_type: CreateEventTypeRequest | EventTypeSettings | None = None
+    approval_action_id: UUID | None = None
     plan: TaskPlan | None = None
     daily_summary: DailySummary | None = None
     candidate_set: str | None = None

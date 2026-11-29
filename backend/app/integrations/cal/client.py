@@ -30,7 +30,12 @@ from app.integrations.cal.errors import (
 
 class Operation(StrEnum):
     PROFILE = "profile"
+    DEFAULT_SCHEDULE = "default_schedule"
+    SCHEDULE = "schedule"
     EVENT_TYPES = "event_types"
+    EVENT_TYPE = "event_type"
+    UPDATE_EVENT_TYPE = "update_event_type"
+    CREATE_EVENT_TYPE = "create_event_type"
     BOOKINGS = "bookings"
     BOOKING = "booking"
     SLOTS = "slots"
@@ -41,7 +46,12 @@ class Operation(StrEnum):
 
 ENDPOINTS: dict[Operation, tuple[str, str, str | None]] = {
     Operation.PROFILE: ("GET", "me", None),
+    Operation.DEFAULT_SCHEDULE: ("GET", "schedules/default", "2024-06-11"),
+    Operation.SCHEDULE: ("GET", "schedules/{uid}", "2024-06-11"),
     Operation.EVENT_TYPES: ("GET", "event-types", "2026-06-12"),
+    Operation.EVENT_TYPE: ("GET", "event-types/{uid}", "2026-06-12"),
+    Operation.UPDATE_EVENT_TYPE: ("PATCH", "event-types/{uid}", "2026-06-12"),
+    Operation.CREATE_EVENT_TYPE: ("POST", "event-types", "2026-06-12"),
     Operation.BOOKINGS: ("GET", "bookings", "2026-05-01"),
     Operation.BOOKING: ("GET", "bookings/{uid}", "2026-02-25"),
     Operation.SLOTS: ("GET", "slots", "2024-09-04"),
@@ -176,7 +186,7 @@ class CalClient:
                             else UncertainMutation(http_status=code)
                         ) from None
                     return value
-                if method == "POST" and (code >= 500 or code == 408 or 300 <= code < 400):
+                if method != "GET" and (code >= 500 or code == 408 or 300 <= code < 400):
                     raise UncertainMutation(http_status=code)
                 classes = {
                     400: InvalidRequest,

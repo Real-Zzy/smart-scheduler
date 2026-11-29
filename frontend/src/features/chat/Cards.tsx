@@ -1,3 +1,5 @@
+import { useDeadline } from "../../hooks/useDeadline";
+import { ApprovalDetails } from "./ApprovalDetails";
 import { PlanCard, DailySummaryCard } from "./AdvancedCards";
 import {
   CalendarClock,
@@ -40,18 +42,6 @@ export function BookingCard({
     </article>
   );
 }
-function details(value: unknown, zone: string): string {
-  if (value == null) return "";
-  if (Array.isArray(value))
-    return value.map((v) => details(v, zone)).join(", ");
-  if (typeof value === "object")
-    return Object.entries(value)
-      .map(([key, v]) => `${key.replaceAll("_", " ")}: ${details(v, zone)}`)
-      .join(" · ");
-  if (typeof value === "string" && /^\d{4}-\d\d-\d\dT/.test(value))
-    return dateTime(value, zone);
-  return String(value);
-}
 export function ResponseCards({
   response: r,
   pending,
@@ -60,6 +50,7 @@ export function ResponseCards({
   onAction,
   onSelect,
   onReconcile,
+  onRefreshPreview,
   zone: sessionZone,
 }: {
   response: AgentResponse;
@@ -69,10 +60,11 @@ export function ResponseCards({
   onAction: (operation: "confirm" | "reject", p: Pending) => void;
   onSelect: (id: string, text: string) => void;
   onReconcile: () => void;
+  onRefreshPreview?: () => void;
   zone: string;
 }) {
   const zone = r.display_timezone ?? sessionZone;
-  const expired = !!pending && Date.parse(pending.expires_at) <= Date.now();
+  const expired = useDeadline(pending?.expires_at);
   return (
     <>
       {r.plan && <PlanCard plan={r.plan} />}
@@ -117,6 +109,12 @@ export function ResponseCards({
           ))}
         </div>
       )}
+      {r.slots?.length > 0 && !r.text.includes("type another start time") && (
+        <p className="fine-print">
+          You can also type a different start time and time zone. I will check
+          availability before preparing a preview.
+        </p>
+      )}
       {r.bookings?.map((c) => (
         <div key={c.candidate_id}>
           <BookingCard booking={c.booking} zone={zone} />
@@ -137,20 +135,31 @@ export function ResponseCards({
         </p>
       )}
       {r.preview && (
-        <section className="confirmation-card">
+        <details className="confirmation-card" open={!!pending && active}>
+          <summary>
+            {pending && active
+              ? "Current approval"
+              : "Previous approval preview"}
+          </summary>
           <div className="card-heading">
             <ShieldCheck size={19} />
-            <strong>Review {String(r.preview.operation ?? "operation")}</strong>
-            <span className="badge">Approval required</span>
+            <strong>
+              Review{" "}
+              {r.preview.operation === "create_event_type"
+                ? "new event type"
+                : r.preview.operation === "edit_event_type"
+                  ? "event type changes"
+                  : String(r.preview.operation ?? "operation")}
+            </strong>
+            <span className="badge">
+              {pending && active
+                ? expired
+                  ? "Expired"
+                  : "Approval required"
+                : "History · read only"}
+            </span>
           </div>
-          {Object.entries(r.preview)
-            .filter(([k, v]) => k !== "operation" && v != null)
-            .map(([key, value]) => (
-              <div className="detail-row" key={key}>
-                <span>{key.replaceAll("_", " ")}</span>
-                <strong>{details(value, zone)}</strong>
-              </div>
-            ))}
+          <ApprovalDetails preview={r.preview} zone={zone} />
           {pending && active ? (
             <>
               <p className="fine-print">
@@ -158,6 +167,11 @@ export function ResponseCards({
                   ? "This preview has expired. Request fresh details."
                   : `Expires ${dateTime(pending.expires_at, zone)}. Only this exact operation will be approved.`}
               </p>
+              {expired && onRefreshPreview && (
+                <Button disabled={busy} onClick={onRefreshPreview}>
+                  Prepare fresh preview
+                </Button>
+              )}
               <div className="action-row">
                 <Button
                   variant="primary"
@@ -165,11 +179,15 @@ export function ResponseCards({
                   onClick={() => onAction("confirm", pending)}
                 >
                   Confirm{" "}
-                  {pending.kind === "book"
-                    ? "booking"
-                    : pending.kind === "cancel"
-                      ? "cancellation"
-                      : "reschedule"}
+                  {pending.kind === "create_event_type"
+                    ? "creation"
+                    : pending.kind === "edit_event_type"
+                      ? "event type changes"
+                      : pending.kind === "book"
+                        ? "booking"
+                        : pending.kind === "cancel"
+                          ? "cancellation"
+                          : "reschedule"}
                 </Button>
                 <Button
                   disabled={busy || expired}
@@ -184,6 +202,19 @@ export function ResponseCards({
               Historical preview · no longer actionable
             </p>
           )}
+        </details>
+      )}
+      {r.event_type && (
+        <section className="result-card success" aria-label="Saved event type">
+          <div>
+            <strong>{r.event_type.title}</strong>
+            <p>{r.event_type.description || "No description"}</p>
+            {r.event_type.slug && <p>Slug: {r.event_type.slug}</p>}
+            <p>
+              Default: {r.event_type.duration} minutes · Allowed:{" "}
+              {r.event_type.durations.join(", ")} minutes
+            </p>
+          </div>
         </section>
       )}
       {r.action_state && (

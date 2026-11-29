@@ -6,11 +6,15 @@ export function WorkspaceDialog({
   onOpenChange,
   title,
   children,
+  description = "Workspace configuration and presentation settings.",
+  closeLabel = "Close settings",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
   children: ReactNode;
+  description?: string;
+  closeLabel?: string;
 }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -18,11 +22,9 @@ export function WorkspaceDialog({
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
           <Dialog.Title>{title}</Dialog.Title>
-          <Dialog.Description>
-            Workspace configuration and presentation settings.
-          </Dialog.Description>
+          <Dialog.Description>{description}</Dialog.Description>
           {children}
-          <Dialog.Close className="dialog-close" aria-label="Close settings">
+          <Dialog.Close className="dialog-close" aria-label={closeLabel}>
             <X size={18} />
           </Dialog.Close>
         </Dialog.Content>

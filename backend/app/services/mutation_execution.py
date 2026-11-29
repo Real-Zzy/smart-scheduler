@@ -32,17 +32,26 @@ from app.schemas.scheduling import (
     BookingStatus,
     CancelBookingRequest,
     CreateBookingRequest,
+    CreateEventTypeRequest,
+    EventType,
     PreparedOperation,
     RescheduleBookingRequest,
     SchedulingOperationResult,
     TimeRange,
+    UpdateEventTypeRequest,
 )
 from app.services.availability import AvailabilityService
 from app.services.bookings import BookingService
 from app.services.cancellation import CancellationService
 from app.services.rescheduling import RescheduleService
 
-Request = CreateBookingRequest | CancelBookingRequest | RescheduleBookingRequest
+Request = (
+    CreateBookingRequest
+    | CancelBookingRequest
+    | RescheduleBookingRequest
+    | UpdateEventTypeRequest
+    | CreateEventTypeRequest
+)
 
 
 class MutationExecutionService:
@@ -64,9 +73,22 @@ class MutationExecutionService:
         self.clock, self.expiration = clock, expiration
         self.session_id = session_id
 
-    async def _validate(self, request: Request) -> tuple[int, Booking | None, bool]:
+    async def _validate(self, request: Request) -> tuple[int, Booking | EventType | None, bool]:
         original = None
         explicit_length = False
+        if isinstance(request, CreateEventTypeRequest):
+            account_id = (await self.bookings.account.get(fresh=True)).id
+            events = await self.bookings.events.list(fresh=True)
+            if any(e.slug == request.slug and e.owner_id == account_id for e in events):
+                raise ValueError(
+                    "This slug is already in use. Choose another slug and review a new preview."
+                )
+            return account_id, None, False
+        if isinstance(request, UpdateEventTypeRequest):
+            account_id, event = await self.bookings.events.owned(request.event_type_id)
+            if event.settings().model_dump() == request.model_dump(exclude={"event_type_id"}):
+                raise ValueError("No event type settings have changed.")
+            return account_id, event, False
         if isinstance(request, CreateBookingRequest):
             account_id, event = await self.bookings.validate_create(request)
             explicit_length = bool(event.durations)
@@ -123,7 +145,11 @@ class MutationExecutionService:
                     return self._prepared(saved)
         account_id, original, _ = await self._validate(request)
         kind = (
-            ActionType.BOOK
+            ActionType.CREATE_EVENT_TYPE
+            if isinstance(request, CreateEventTypeRequest)
+            else ActionType.EDIT_EVENT_TYPE
+            if isinstance(request, UpdateEventTypeRequest)
+            else ActionType.BOOK
             if isinstance(request, CreateBookingRequest)
             else ActionType.CANCEL
             if isinstance(request, CancelBookingRequest)
@@ -224,9 +250,14 @@ class MutationExecutionService:
         self, prepared: PreparedOperation, payload: dict[str, Any]
     ) -> SchedulingOperationResult:
         dispatched = False
+        verification_started = False
         try:
             request: Request
-            if prepared.kind == ActionType.BOOK:
+            if prepared.kind == ActionType.CREATE_EVENT_TYPE:
+                request = CreateEventTypeRequest.model_validate(payload["request"])
+            elif prepared.kind == ActionType.EDIT_EVENT_TYPE:
+                request = UpdateEventTypeRequest.model_validate(payload["request"])
+            elif prepared.kind == ActionType.BOOK:
                 request = CreateBookingRequest.model_validate(payload["request"])
             elif prepared.kind == ActionType.CANCEL:
                 request = CancelBookingRequest.model_validate(payload["request"])
@@ -257,7 +288,32 @@ class MutationExecutionService:
                 )
                 attempt.details = {"kind": "mutation", "dispatch_intent": True}
             dispatched = True
-            if isinstance(request, CreateBookingRequest):
+            result: Booking | EventType
+            if isinstance(request, CreateEventTypeRequest):
+                result = await self.provider.create_event_type(request)
+                self._validate_result(request, result, account_id, current)
+                # Save the actual response identity before a separate verification read.
+                async with self.sessions() as db, db.begin():
+                    receipt = await db.scalar(
+                        select(OperationAttempt).where(
+                            OperationAttempt.action_id == prepared.action_id,
+                            OperationAttempt.attempt_number == 1,
+                        )
+                    )
+                    assert receipt is not None
+                    receipt.details = {
+                        **receipt.details,
+                        "verified_response": {"event_type_id": result.id},
+                    }
+                verification_started = True
+                _, result = await self.bookings.events.owned(result.id)
+            elif isinstance(request, UpdateEventTypeRequest):
+                result = await self.provider.update_event_type(request)
+                self._validate_result(request, result, account_id, current)
+                # Verify the saved settings through a fresh read, never a cached receipt.
+                verification_started = True
+                _, result = await self.bookings.events.owned(request.event_type_id)
+            elif isinstance(request, CreateBookingRequest):
                 result = await self.provider.create_booking(
                     request, explicit_length=explicit_length
                 )
@@ -280,7 +336,9 @@ class MutationExecutionService:
                 assert receipt_attempt is not None
                 receipt_attempt.details = {
                     **receipt_attempt.details,
-                    "verified_response": {
+                    "verified_response": {"event_type_id": result.id}
+                    if isinstance(result, EventType)
+                    else {
                         k: v
                         for k, v in result.model_dump(mode="json").items()
                         if k
@@ -299,8 +357,9 @@ class MutationExecutionService:
             return await self._finish(prepared, ActionState.UNKNOWN, None, error, dispatched)
         except (SchedulingError, ValueError, ValidationError) as error:
             failure = error if isinstance(error, SchedulingError) else InvalidRequest()
-            uncertain = dispatched and isinstance(
-                failure, (NetworkTimeout, MalformedResponse, ProviderUnavailable)
+            uncertain = dispatched and (
+                verification_started
+                or isinstance(failure, (NetworkTimeout, MalformedResponse, ProviderUnavailable))
             )
             if uncertain:
                 failure = UncertainMutation(http_status=failure.http_status)
@@ -325,8 +384,41 @@ class MutationExecutionService:
         return await self._finish(prepared, ActionState.SUCCEEDED, result, None, dispatched)
 
     def _validate_result(
-        self, request: Request, result: Booking, account_id: int, original: Booking | None
+        self,
+        request: Request,
+        result: Booking | EventType,
+        account_id: int,
+        original: Booking | EventType | None,
     ) -> None:
+        if isinstance(request, (CreateEventTypeRequest, UpdateEventTypeRequest)):
+            try:
+                valid_event = (
+                    isinstance(result, EventType)
+                    and result.mode == self.provider.mode
+                    and result.owner_id == account_id
+                    and result.editable
+                    and result.supported
+                    and (
+                        result.id == request.event_type_id
+                        if isinstance(request, UpdateEventTypeRequest)
+                        else result.slug == request.slug
+                    )
+                    and (
+                        result.settings().model_dump()
+                        == request.model_dump(exclude={"event_type_id"})
+                        if isinstance(request, UpdateEventTypeRequest)
+                        else result.creation_settings().model_dump() == request.model_dump()
+                    )
+                )
+            except ValueError:
+                raise UncertainMutation() from None
+            if not valid_event:
+                raise UncertainMutation()
+            return
+        if not isinstance(result, Booking) or (
+            original is not None and not isinstance(original, Booking)
+        ):
+            raise UncertainMutation()
         valid = result.mode == self.provider.mode and account_id in result.host_ids
         if isinstance(request, CancelBookingRequest):
             valid &= result.uid == request.uid and result.status == BookingStatus.CANCELLED
@@ -357,7 +449,7 @@ class MutationExecutionService:
         self,
         prepared: PreparedOperation,
         state: ActionState,
-        booking: Booking | None,
+        booking: Booking | EventType | None,
         error: SchedulingError | None,
         dispatched: bool,
     ) -> SchedulingOperationResult:
@@ -367,7 +459,9 @@ class MutationExecutionService:
             "state": state.value,
             "error_code": error.code if error else None,
         }
-        if booking:
+        if isinstance(booking, EventType):
+            details["event_type_id"] = booking.id
+        if isinstance(booking, Booking):
             details.update(
                 {
                     "uid": booking.uid,
@@ -390,7 +484,7 @@ class MutationExecutionService:
             action = await repo.get(prepared.action_id, prepared.session_id, self.provider.mode)
             assert action is not None
             action.result = details
-            action.external_booking_uid = booking.uid if booking else None
+            action.external_booking_uid = booking.uid if isinstance(booking, Booking) else None
             attempt = await db.scalar(
                 select(OperationAttempt).where(
                     OperationAttempt.action_id == action.id, OperationAttempt.attempt_number == 1
@@ -407,6 +501,7 @@ class MutationExecutionService:
             action_id=prepared.action_id,
             mode=self.provider.mode,
             state=state,
-            booking=booking,
+            booking=booking if isinstance(booking, Booking) else None,
+            event_type=booking if isinstance(booking, EventType) else None,
             error_code=error.code if error else None,
         )

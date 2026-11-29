@@ -8,7 +8,7 @@ mandatory. Final delivery requires a professional GitHub repository, setup and
 execution README, working chatbot and short demonstration video. Phase 0 is accepted. Phase 1 implements the backend/data foundation and is accepted with real
 infrastructure, image and persistence evidence. Phase 2 now supplies deterministic scheduling services and mock/live provider
 adapters and is accepted following the owner-approved live lifecycle and local checks. Phase 3 adds the conversational Agent and CLI; Phase 5 implements the web UI. Phase 6 implements bounded planning, deterministic daily briefings and explainable slot ranking. See
-[current status](phase7-report.md). Phase 4 supplies scoped recovery and read-only
+[current delivery status](phase8-report.md). Phase 4 supplies scoped recovery and read-only
 reconciliation; Phase 5 adds the React workspace, public local REST/confirmation transport and SSE;
 see the [web architecture](../architecture/web-application.md) for boundaries.
 
@@ -91,6 +91,53 @@ without owner authorization.
 Five-day delivery requires P0 prioritization. API versions differ by endpoint;
 account plans, event rules, permissions, connected calendars and available event
 types affect behavior. Local idempotency cannot establish external exactly-once
-execution. Redis saver/image compatibility remains a Phase 1 dependency gate.
+execution. Redis saver/image compatibility is verified by the accepted real-service checks;
+future dependency changes require renewed verification.
 Missing credentials block account experiments, and mutation experiments always
 require separate explicit approval. See [verification](../api/cal-api-verification.md).
+
+
+## Owner-authorized event type editing
+
+After Phase 8 feedback, the owner authorized editing four settings of owned ordinary
+individual Cal.com types: name, description, default duration and allowed durations.
+Require a fresh before/after preview and independent explicit confirmation. Preserve
+Action Controller, ownership, mode, session, immutable payload, expiry and non-retry
+guards. Mock tests must cover rejected/stale/expired/uncertain operations and isolation.
+Available types and durations must be shown when none matches a requested duration;
+never silently reduce the requested meeting length. See the
+[verification report](event-type-editing-report.md).
+
+
+## Owner-authorized event type creation
+
+The panel also supports creation with name, description, slug, default duration and
+allowed durations. The simplified creation form initially shows Title, automatically
+suggested editable Booking URL and Duration. Optional Description and multiple-duration
+settings are under Advanced settings; single-duration mode derives its only allowed
+choice from Duration. Require a complete preview and independent explicit confirmation,
+including mode/session/hash/expiry binding and a fresh verification read. Never create
+a type automatically to satisfy a booking request, retry an uncertain create, adopt
+a matching existing type as proof or book a meeting without a separate approval.
+Display the full returned catalog count with correct plurality and equal sidebar
+action widths. See [verification](event-type-creation-report.md).
+
+## Owner-authorized read-only working hours
+
+Expose the account's default provider working-hours schedule, timezone, all seven
+weekdays, multiple intervals and returned date overrides. No editing is authorized.
+Use fresh scoped reads and fail closed on identity/mode mismatches. Never substitute
+summary defaults when provider hours are absent or unavailable, and distinguish
+working-hour rules from verified availability and event-specific schedules. Opening
+the view must not create a conversation or operation. See
+[verification](working-hours-report.md).
+
+## Owner-authorized empty-slot diagnosis
+
+After empty book/reschedule availability, explain verified window-length constraints,
+actual event-type working hours and known booking overlaps through read-only checks.
+Exclude the original rescheduled booking, cancelled/rejected and superseded originals.
+List multiple verified findings together; retain unknown/partial checks and never infer
+an exact cause merely from empty slots. Do not treat a partial-window overlap as a
+fully blocked window, default hours as actual binding or diagnostics as authorization.
+See [verification](availability-diagnostics-report.md).

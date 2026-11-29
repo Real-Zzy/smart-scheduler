@@ -153,3 +153,21 @@ The prior live gate is resolved. See the
 [Phase 2 acceptance report](../development/phase2-report.md) for local checks and
 Phase 3 readiness. Selected-user-timezone slot display and an explicit structured
 rescheduling success event are minor future presentation improvements.
+
+
+## Event type editor extension, 2026-11-29
+
+The later owner-authorized editor adds event-type detail GET and update PATCH
+contracts. These have HTTP-mocked and isolated Mock verification only; neither was
+executed against the real provider in this update. The historical eight-contract
+live record above does not verify these additions. No actual event type or real
+booking was created, modified, rescheduled or cancelled during editor development.
+See [editor verification](../development/event-type-editing-report.md).
+
+
+## Event type creation extension, 2026-11-29
+
+The new POST event-types contract has HTTP-mocked and isolated Mock verification
+only. No real event type was created and no real meeting was operated on. The earlier
+eight-contract live lifecycle record does not verify this additional contract or
+the owner's creation permission. See [creation verification](../development/event-type-creation-report.md).

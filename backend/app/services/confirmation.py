@@ -28,7 +28,7 @@ class ApprovalEvent:
 
     @classmethod
     def user_text(cls, turn: UserTurn, pending: PreparedOperation) -> "ApprovalEvent":
-        if not approves(turn.text, str(pending.action_id)):
+        if not approves(turn.text, str(pending.action_id), pending.kind.value):
             raise AuthorizationFailure()
         return cls(turn.request_id, pending.action_id, pending.payload_hash, "text")
 

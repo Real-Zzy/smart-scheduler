@@ -219,3 +219,60 @@ guest evidence must match; rescheduling must preserve it. Event-specific restric
 are enforced by the provider, and guest calendars are not independently checked.
 HTTP-mocked serialization and Mock lifecycle tests do not constitute live guest
 verification. Updated live extraction and live multi-attendee booking are NOT_TESTED.
+
+
+## Owner-authorized event type editing extension
+
+GET /v2/event-types/{id} and PATCH /v2/event-types/{id} use cal-api-version 2026-06-12.
+The first editor sends only title, description, lengthInMinutes and
+lengthInMinutesOptions. The options must include the default. Ownership is read
+from the explicit ownerId, not inferred merely from host membership. Only supported
+ordinary individual, non-team and non-managed types are editable.
+
+References: [get an event type](https://cal.com/docs/api-reference/v2/event-types/get-an-event-type)
+and [update an event type](https://cal.com/docs/api-reference/v2/event-types/update-an-event-type),
+reviewed 2026-11-29. The update documentation states that omitting bookingFields
+retains existing fields and omitting allowAffectingUpcomingBookings refuses updates
+that require that opt-in. These are documentation-derived contracts and HTTP-mocked
+tests, not real-account write verification. The earlier eight required live endpoint
+contracts remain historical; these two additional contracts have not been exercised
+against the real provider. No new live mutation authorization is implied.
+
+
+## Owner-authorized event type creation
+
+POST /v2/event-types uses cal-api-version 2026-06-12. The ordinary individual creation
+port sends only title, description, slug, lengthInMinutes and lengthInMinutesOptions.
+It reads the actual returned ID using the existing detail endpoint to verify ownership
+and settings. The implementation does not send team/recurrence/seats configuration or
+automatically change booking fields, schedules or connected calendars. Provider defaults
+remain subject to a fresh ordinary/supported-type validation.
+
+Reference: [create an event type](https://cal.com/docs/api-reference/v2/event-types/create-an-event-type),
+reviewed 2026-11-29. This is a documentation-derived contract and HTTP-mocked evidence;
+no real creation request or creation permission verification was performed.
+
+## Read-only working hours extension
+
+GET /v2/schedules/default uses cal-api-version 2024-06-11 and returns the authenticated
+user's default schedule or null. The adapter reads name, timeZone, availability and
+overrides, with fresh profile ownership verification. Public working-hours views
+omit account and schedule identifiers and do not imply actual slot availability.
+No schedule creation, update or deletion endpoint is exposed.
+
+Reference: [get default schedule](https://cal.com/docs/api-reference/v2/schedules/get-default-schedule),
+reviewed 2026-11-29. OAuth tokens require SCHEDULE_READ. Local evidence is HTTP-mocked;
+this new endpoint has not been exercised against the real account by this update.
+
+## Empty-slot diagnosis extension
+
+GET /v2/schedules/{scheduleId} uses cal-api-version 2024-06-11. The selected event's
+fresh detail response establishes scheduleId; only explicit null selects the default
+schedule. Missing binding, foreign ownership, mode/identity mismatch or failed reads
+remain unverified. No schedule write route or mutation retry is added.
+
+References: [get a schedule](https://cal.com/docs/api-reference/v2/schedules/get-a-schedule)
+and [get an event type](https://cal.com/docs/api-reference/v2/event-types/get-an-event-type),
+reviewed 2026-11-29. These additional read contracts are HTTP-mocked, not exercised
+on the real account by this update. Slots remain authoritative for availability;
+local diagnostic evidence does not explain every provider rule or permit booking.

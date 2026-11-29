@@ -325,11 +325,14 @@ async def test_mock_catalog_cache_is_account_scoped_and_fresh_path_requeries(sch
         cache=RuntimeStore(provider.redis, Mode.MOCK, identity),
     )
     provider.list_event_types = AsyncMock(wraps=provider.list_event_types)
-    await cached.event_types.match(30)
-    await cached.event_types.match(30)
+    await cached.event_types.list()
+    await cached.event_types.list()
     assert provider.list_event_types.await_count == 1
+    await cached.event_types.match(30)
+    await cached.event_types.match(30)
+    assert provider.list_event_types.await_count == 3
     await cached.event_types.require(1, 30)
-    assert provider.list_event_types.await_count == 2
+    assert provider.list_event_types.await_count == 4
 
 
 async def test_reserve_competing_slot_after_approval_causes_no_second_dispatch(scheduling):

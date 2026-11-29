@@ -271,6 +271,15 @@ class ActionRecoveryService:
     async def _read(
         self, identity: UUID, kind: ActionType, payload: dict[str, Any], receipt: dict[str, Any]
     ) -> RecoveryResult:
+        if kind in {ActionType.EDIT_EVENT_TYPE, ActionType.CREATE_EVENT_TYPE}:
+            return RecoveryResult(
+                action_id=identity,
+                state=ActionState.UNKNOWN,
+                outcome=RecoveryOutcome.INCONCLUSIVE,
+                reason="event_type_creation_requires_manual_review"
+                if kind == ActionType.CREATE_EVENT_TYPE
+                else "event_type_edit_requires_manual_review",
+            )
         profile = await self.services.account.get(fresh=True)
         if profile.id != payload["account_id"]:
             raise AuthorizationFailure()

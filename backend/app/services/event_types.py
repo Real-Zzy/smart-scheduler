@@ -35,13 +35,38 @@ class EventTypeService:
         return events
 
     async def match(self, duration: int) -> EventTypeMatch:
-        events = await self.list()
+        events = await self.list(fresh=True)
         matches = tuple(e for e in events if e.supported and e.supports(duration))
         return EventTypeMatch(
             mode=self.provider.mode,
             matches=matches,
             alternatives=events,
             limitation=None if matches else "No supported event type matches this duration.",
+        )
+
+    async def owned(self, identity: int) -> tuple[int, EventType]:
+        if self.account is None:
+            raise PermissionFailure()
+        profile = await self.account.get(fresh=True)
+        event = await self.provider.get_event_type(identity)
+        if (
+            event.mode != self.provider.mode
+            or event.id != identity
+            or not event.supported
+            or not event.editable
+            or event.owner_id != profile.id
+        ):
+            raise PermissionFailure()
+        return profile.id, event
+
+    async def editable(self) -> tuple[EventType, ...]:
+        if self.account is None:
+            raise PermissionFailure()
+        identity = (await self.account.get(fresh=True)).id
+        return tuple(
+            e
+            for e in await self.list(fresh=True)
+            if e.supported and e.editable and e.owner_id == identity
         )
 
     async def supported(self, identity: int) -> EventType:

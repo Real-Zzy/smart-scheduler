@@ -1,6 +1,6 @@
 # Phase 3 Conversational Agent Implementation
 
-## Implemented scope
+## Historical Phase 3 implemented scope
 
 One language-understanding provider feeds deterministic LangGraph scheduling
 workflows. Resources.conversation() lazily shares the OpenAI client in Live Mode;

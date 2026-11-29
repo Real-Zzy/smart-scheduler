@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.approval import forbidden, normalized
-from app.agent.understanding import ground, merge_parameters
+from app.agent.understanding import ground, latest_booking_read, merge_parameters
 from app.db.models import Message, Task
 from app.domain.enums import ActionState, Intent, TaskStatus
 from app.integrations.cal.errors import AuthorizationFailure, SchedulingError
@@ -18,6 +18,7 @@ from app.runtime.fencing import require_turn, turn_lease
 from app.schemas.agent import (
     AgentIntent,
     AgentResponse,
+    BookingReference,
     ConversationContext,
     ConversationStatus,
     ExtractedParameters,
@@ -129,6 +130,18 @@ class PlanCoordinator:
             or normalized(turn.text) in {"recover", "reconcile", "resume"}
         ):
             return await self.invoke(sid, root, zone, ctx, turn)
+        if latest_booking_read(turn.text):
+            return await self.invoke(
+                sid,
+                root,
+                zone,
+                ctx,
+                turn,
+                IntentExtractionResult(
+                    intent=AgentIntent.LIST,
+                    parameters=ExtractedParameters(reference=BookingReference(pronoun=True)),
+                ),
+            )
         emit("status_update", phase="interpretation_started")
         extraction = ground(await self.s.llm.interpret(turn.text, None), turn.text)
         emit("status_update", phase="interpretation_completed", intent=extraction.intent.value)

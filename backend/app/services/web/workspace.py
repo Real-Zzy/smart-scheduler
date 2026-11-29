@@ -54,8 +54,15 @@ class Workspace:
             session = await db.get(Session, sid)
             assert session is not None
             pending = context.pending
+            expired_pending = None
             if pending:
                 action = await ActionRepository(db).get(pending.action_id, sid, self.mode)
+                if (
+                    action
+                    and action.state in {ActionState.PENDING, ActionState.EXPIRED}
+                    and action.expires_at <= utc_now()
+                ):
+                    expired_pending = pending
                 if (
                     not action
                     or action.state != ActionState.PENDING
@@ -69,6 +76,7 @@ class Workspace:
                 mode=self.mode,
                 updated_at=session.updated_at,
                 pending=pending,
+                expired_pending=expired_pending,
                 candidate_set=context.graph_run
                 if context.candidates_expire_at
                 and datetime.fromisoformat(context.candidates_expire_at) > utc_now()

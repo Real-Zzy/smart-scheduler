@@ -1,0 +1,178 @@
+{
+  "date": "2026-11-28",
+  "base_revision": "5aec8d8c0f1287ecbc5baef79b76182668524e6f",
+  "committed": false,
+  "scope": "owner-authorized acceptance fixes; previous Phase 8 deliverable changes preserved",
+  "regression_tests": {
+    "backend_offline": 215,
+    "real_infrastructure": 104,
+    "frontend": 30,
+    "browser": 9,
+    "total": 358
+  },
+  "offline_workflow_evaluation": {
+    "passed": 50,
+    "failed": 0,
+    "model_requests": 0,
+    "dataset_sha256": "bc63863cb21acb616269b19d0b34d4f6384148eb7681f66120415d45cf843bba"
+  },
+  "packaged": {
+    "images": {
+      "frontend": "sha256:2ceff9a9f748d185fa7e26c5e5efa210f5bbc9aa2707ec74b4fa34a559bce0ed",
+      "backend": "sha256:3c708b373eed9a1719a7e2aa8aa7b517d19a041e95c4addbd40d429f03cfecde"
+    },
+    "source_config_hashes_verified": 70,
+    "locked_runtime_versions_verified": 65,
+    "healthy_private_mock_containers": true,
+    "non_root": true,
+    "external_keys_empty": true,
+    "automatic_tracing_guard": true,
+    "served_assets_match": true,
+    "cli_help": "PASS on unchanged backend image earlier in this update"
+  },
+  "browser_final": {
+    "passed": 9,
+    "failed": 0,
+    "duration_reported": "2.3 minutes",
+    "additional_checks": [
+      "homepage first send without New conversation",
+      "single identity-bound booking and cancellation previews",
+      "fresh recent-booking read",
+      "selected agenda date with booking and different empty date",
+      "plan preservation after action reads",
+      "existing separate approvals, dispatch audits, recovery, reload, streaming and mobile safety"
+    ]
+  },
+  "earlier_checks": {
+    "initial_browser": {
+      "passed": 2,
+      "failed": 7,
+      "causes": "date input makes generic textbox selectors ambiguous; one request timeout"
+    },
+    "second_browser": {
+      "passed": 7,
+      "failed": 2,
+      "causes": "plan display overwritten by bare action response; bootstrap readiness race in mobile test"
+    },
+    "corrected_without_weakening_safety_assertions": true,
+    "bounded_cli_help_timeout_then_successful_recheck": true
+  },
+  "extraction_contract": {
+    "current_sha256": "0afa4c5bfe7229258c9ade04dd8462cbccf9ce92a699286d9a113c49fa29c43d",
+    "previous_sha256": "0afa4c5bfe7229258c9ade04dd8462cbccf9ce92a699286d9a113c49fa29c43d",
+    "equal": true
+  },
+  "historical_model_evaluation_repeated": false,
+  "paid_requests": 0,
+  "live_scheduling_calls": 0,
+  "tracing_uploads": 0,
+  "source_sha256": {
+    "backend/app/__init__.py": "caa3257302e2c268d6905440cc911f88ecfd9a74a7262f147ac28ae66000a259",
+    "backend/app/agent/approval.py": "51b3718840dcd1c205935dcf25fc591938e65b0c751cfb819e42721deea9f541",
+    "backend/app/agent/time.py": "61f1fd7cdd5ddd41e61085c000abc8039f227ec40c31a42d8d7b60d988f2d71f",
+    "backend/app/agent/tools.py": "bf7eaf9b8810065b9d5e628b5066a7144ba486953c7c5f0a78f913b6abf6bf48",
+    "backend/app/agent/understanding.py": "ff9af4dee993321c5f862b3639a0d80d0647b18f84b13995e4405dd4ccddff7f",
+    "backend/app/api/v1/health.py": "2e1bf2e4f76e38d713761dab6bef06c1322c3be05e37aa862ee4830cc7916928",
+    "backend/app/api/v1/web.py": "6cd6f76e9f2adb3fcbcab4b464cc88162c291946a14edf4444d7ddcae00d311a",
+    "backend/app/core/config.py": "d897cd45987520fba365a3530280418e41a6f4cec16a6f5e7835be57990b61b1",
+    "backend/app/core/exceptions.py": "8584d1c350e75902f6156cdd7258ca198e1b0bf774331e51f81561e362e07bfc",
+    "backend/app/core/logging.py": "9f91ec85fcfb620d89350a517c20a4e4732b7fa1dfbbbc5cec7abe540cde3b3b",
+    "backend/app/core/resources.py": "1043f31af247ef61304760a67ee6ae44305077618e73f560b0d2de47543a8fd8",
+    "backend/app/db/database.py": "b527d8c94ac1a812974a8bc6efbe8c1e4cabff1b041127e11564ad70574f0c75",
+    "backend/app/db/models.py": "ec23ca97231b2e80a181e23dc2c6eec0f0a100f51fb8584e6ebd05b2f9ca0fd6",
+    "backend/app/db/start.py": "d824fa1463f98c42fa8da943342375de82e1a7406745d052bd1471d9b5fa9eaa",
+    "backend/app/domain/actions.py": "625605c36bcef4ea3b56cfe3442fc676d93cfc14de732b85ef821a1d54c0a371",
+    "backend/app/domain/enums.py": "43abb2f0d4322120897abd04adc577cf8890dbdd9aee41947b9ed6ceb3653a2d",
+    "backend/app/domain/time.py": "3793398d555fa23c36ef9fe725255711df142e9d7477da996c5ad251055cffa6",
+    "backend/app/evaluation/__init__.py": "22094a604f56257dde0e7a5d46f521299348ebb0dab9e2d73995d0be68294be8",
+    "backend/app/evaluation/contracts.py": "1fe0ed8b4a5d3303de650f3a8705defafab126ca93f411b9e57b36534a490a52",
+    "backend/app/evaluation/harness.py": "d6a930cba6d0fec357186ab1a82273996505492fa1ec8cba3014e7d67fe77605",
+    "backend/app/evaluation/metrics.py": "f730c8347517ba89dd633d745de9de95ba0ff61cc7df466300f98c6ac880c769",
+    "backend/app/evaluation/runner.py": "216c768049c8a782096eae79db58633da89cb2502a70fb50c395fa094ad6005e",
+    "backend/app/evaluation/semantic.py": "ea44528eb1b4992b2b5a6f488c1aa448db8da77c07c8b074a062f5a0a9584d49",
+    "backend/app/integrations/cal/client.py": "76c0c94f450c5d735f0c9ea5ef7ad4f795f0558b75db8398a4f4dee9420928fe",
+    "backend/app/integrations/cal/contracts.py": "5b224d4db89db4a08c4853cac2c2a44da6eb9a1814fd1b0f739ee63841e8f0d9",
+    "backend/app/integrations/cal/errors.py": "ae2cbcf716cdf3b87b975d7ee0cd50eca46115368269021601d65351b15fde48",
+    "backend/app/integrations/cal/live.py": "5fdc2f3b49834056a7bb694efd8b71cfddaa454c4c4ff159a76debf1d4f42bf0",
+    "backend/app/integrations/cal/mock.py": "17362b63c38e86a6dd22c2f676a0dd018d6116159b9deb64e9e1bebf141aca3b",
+    "backend/app/integrations/cal/provider.py": "a92ae30ec18b1ae4c486099f03925961e3c9eeeeb3f2f5b1974a84028e5e0d2c",
+    "backend/app/integrations/llm/live.py": "e15789a5b2b05bab80bcf89c0d449d19d60532e13f01a6e273f59e83af7c6c76",
+    "backend/app/integrations/llm/mock.py": "9b695752158016df12c2a43502201d0082c88e74bc2e58251179f7b74716ec01",
+    "backend/app/integrations/llm/provider.py": "9e37530e71d7e27e3736b8d0a73f3d54480ffff3b66462c1d7046fad2447983e",
+    "backend/app/main.py": "4d20374f72a09911d4e01edc5779d7f42480edcb981cb90db700fc726629719e",
+    "backend/app/repositories/actions.py": "d64b70eb40df3d33c960bf130a5a0d255abdc1abb9254cec1043cc7c3a707f9d",
+    "backend/app/repositories/conversations.py": "a6dfad7e46abc114d21f2749df63d6f04ecea897b9fb4c5f79d83dd0c8997023",
+    "backend/app/runtime/events.py": "b4af27c63a27bb90d1e42fbfe7801cbc90ac5605c1d2a359fbbde1a260f7338d",
+    "backend/app/runtime/fencing.py": "594e0ea9bad75bcea519a5ac94f5c04ff1a486e406d31aa0e8a13e9d8b14659b",
+    "backend/app/runtime/observability.py": "4eaadd3de0d0d2458a141483d7adeca8b969830f059513b35c10908814f7c0ee",
+    "backend/app/runtime/redis.py": "2452480d772b262d9ef934dab64c8a4f1b3e89e44adf6e5ea76d8ab9c2ba6426",
+    "backend/app/runtime/streams.py": "a844afe69eb200289b04f0d848b7d7929ec6921a493cbbc9cb1dbcbd6f9f9894",
+    "backend/app/schemas/advanced.py": "b61aa8bf893d7401de4e33be06435ff68f43516d55cc853d92aaaf53ba4813ea",
+    "backend/app/schemas/agent.py": "be9b467c2e335d37cd37f9bc9be8b522629ab9535348976c8b354addef503212",
+    "backend/app/schemas/health.py": "4eec6b875e6760a17f3ed47deb398815f10c1727c9117eb95306aa86b2011f0c",
+    "backend/app/schemas/recovery.py": "77cf7e7e20dd08d191724eb5d765736e1c7867366f013a1fe5f09af0285894d7",
+    "backend/app/schemas/scheduling.py": "7e8eb8b68392ea92fb6dd281b7b96f05faa12e0f77ee3b19436f61eccdfa6b1a",
+    "backend/app/schemas/web.py": "b3f821d47b33bda22c18a86589c77b714361117f5b9476eb1f4fbddc00f7f462",
+    "backend/app/services/account.py": "2fcaf8da3eb46f193bb38c628ead7f8fb00b83ac085823be85fdae1e54c9620c",
+    "backend/app/services/authorization.py": "7d414f24c7f43cfb0d435f9f4ed2445b8b124ae244ced476e0a4ea892ea392b3",
+    "backend/app/services/availability.py": "7900d9edf65c3bf67c8463964887e4e439fb4d6d6ffc6a60b79252ec6e343d67",
+    "backend/app/services/bookings.py": "0ad57fbe83edfc6be7170be2ae180d0ccea123a6d8a8c578a1ed0b36615d9689",
+    "backend/app/services/cancellation.py": "dde7d43d302614f9ce8946e52bb4ab6d9760b13823ddbeec967ffa59d18fa0b2",
+    "backend/app/services/confirmation.py": "2785054a54a2b2d45d388a62a22093d23e6d5ea577e6d646b93a02bcc01a5278",
+    "backend/app/services/conversation.py": "2d5b68a2c7d13b2eb758f9c62821ff911c0f53773a559e7f636854cda0178751",
+    "backend/app/services/daily_summary.py": "a9f90aa25c6da0a3090c3db9c673b48bf837d7d05c13295d98bc1db05b325d6e",
+    "backend/app/services/event_types.py": "d09119ac96c68d3afc18b2957b30d06da8c3df108e04cba6aa87aec2c7fa91ca",
+    "backend/app/services/mutation_execution.py": "20e01254acb1d66e76f64f9530d32ffb8f099ff7f0179ae66502977f2c4eb2f7",
+    "backend/app/services/planning.py": "b45ac9c3c54e8aebbf1807f5fa7ae95784fb0246edecdab3b74bd0e082f638c4",
+    "backend/app/services/recovery/actions.py": "1d4445aa22cfb9820dd903e9cea13b50c2c182f7fbca31fe551c7d4dae6e753d",
+    "backend/app/services/recovery/turns.py": "64c07dcf074142d6a1d19edd9620ce46fd6434f47808e5dbe56cb034776c2498",
+    "backend/app/services/rescheduling.py": "88ccd60f2275d2e63888cdf974524547fabd0788f7b5b6ecc706ebfa6d194874",
+    "backend/app/services/scheduling.py": "6e9b6566a41fb853edea049148492eed07110704083dfaeee37361ab3d6c5bbc",
+    "backend/app/services/slot_ranking.py": "4a5852eaeef77ddfde223a653058eb5a0fb979971685ce642c39d3a03651029d",
+    "backend/app/services/web/workspace.py": "36323201d005078a0fc01e43f408caf28684119f1417ba6f78a3f0ea70a06054",
+    "frontend/src/App.tsx": "8089c84d3168c9f747c824730faf87f4646f469b98240acca8b9996eb7e364cf",
+    "frontend/src/components/ui/button.tsx": "1b5c73db0b4c94709fa70b3a240bccf21c8e99cac716fc116e6ab8a1774f0c61",
+    "frontend/src/components/ui/dialog.tsx": "105808514b894ba3aab86e4464e549f37eacc8636977c1e7f6e66cba109a4856",
+    "frontend/src/features/agenda/Agenda.tsx": "99cd60dd5ba2686d920eb24e8efc62566d55ea365f57a501e40eeb6756bedb0a",
+    "frontend/src/features/chat/AdvancedCards.tsx": "2c2aae38fd843dde528e11e1aab6304da8bf92106ef59aca14f05642b484d942",
+    "frontend/src/features/chat/Cards.tsx": "3ce81714c4d66f78da0ad75c9a145687a595491aa4df528f08d67db3f3d33b1b",
+    "frontend/src/features/chat/Composer.tsx": "3f8772ae89a2f1a38288154984cc520fd84949bd0fce4a888a1855701f3ce4bb",
+    "frontend/src/features/developer/DeveloperPanel.tsx": "92fbe0e76859cfacc9a1b565b93eee0ac49f63b5a466147631cf66f99e2ad693",
+    "frontend/src/features/sessions/SessionList.tsx": "191f4dd9c4fc2b131c4992ceba62c9731a13a1c503fb476d84c796f74df77286",
+    "frontend/src/hooks/useConversation.ts": "1b10b117492d0c16742733e6f31c890221b931cd03ff1cca538fb4d4a458158b",
+    "frontend/src/hooks/useDeadline.ts": "4f7c41716467f187f86f2294d15911a597b3e07b6820b8b432059981fe6dacd0",
+    "frontend/src/lib/time.ts": "ad0764265d9220edc327ca4c7407cc7bcc44e6acb560f7f9053c1813aa4ffad8",
+    "frontend/src/main.tsx": "38c6c47a02278fbe6decc504afdf82dfce4420047be2725051968cc35d40647f",
+    "frontend/src/services/api.ts": "af61e3613e6427826de3017dedb30a86135d6748268243c262974cc7e0988653",
+    "frontend/src/services/stream.ts": "a3a156007b511065c921c293d46733020f130a81b8ede843e2e0b0d7f3721e97",
+    "frontend/src/styles.css": "2e9daae9d21e1251cb099d277e20769ec0084ec605463a0c5942ba2fdf83fff8",
+    "frontend/src/types/api.ts": "db0dcc667949526da6b0780582a541b2f9391eb83095779da102eee837e49da1"
+  },
+  "screenshots": {
+    "docs/delivery/images/workspace-current.png": {
+      "sha256": "aa9bbf57947185c7e70cbab1c29f2b22a19cc6f6b55a530b41c5dda4d749cad8",
+      "bytes": 125820,
+      "provider": "isolated Mock"
+    },
+    "docs/delivery/images/confirmation-current.png": {
+      "sha256": "24f703af45e15cf7a882122420de17be8c7139bff80e3d83c89aa3709a81455c",
+      "bytes": 126862,
+      "provider": "isolated Mock"
+    }
+  },
+  "owner_live_service_restarted": false,
+  "owner_env_modified": false,
+  "commit_or_push": false,
+  "release_gates": "Live browser lifecycle, actual recording and release-commit CI remain pending owner action",
+  "cleanup": {
+    "isolated_acceptance_and_integration_stopped": true,
+    "retained_project_volumes": 4,
+    "owner_services_untouched": true
+  },
+  "checks": {
+    "documentation_links_and_secret_patterns": "PASS",
+    "git_diff_check": "PASS",
+    "env_ignored_untracked_unstaged": true,
+    "dependency_locks_and_frozen_migrations_unchanged": true
+  }
+}

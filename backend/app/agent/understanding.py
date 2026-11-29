@@ -20,6 +20,15 @@ DAYS = (
 EMAIL = r"[^\s<>@,;]+@[^\s<>@,;]+\.[A-Za-z]+"
 
 
+def latest_booking_read(text: str) -> bool:
+    """A narrowly explicit read of verified recent context, never a write shortcut."""
+    return bool(
+        re.search(r"\b(?:check|verify|show|list|find|exists?)\b", text, re.I)
+        and re.search(r"\bjust (?:booked|moved|rescheduled)\b", text, re.I)
+        and not re.search(r"\b(?:cancel|move|reschedule|book|delete|create)\b", text, re.I)
+    )
+
+
 def clarification(ctx: ConversationContext, text: str) -> IntentExtractionResult | None:
     if ctx.pending or ctx.intent is None:
         return None

@@ -10,9 +10,16 @@ def normalized(text: str) -> str:
     return text.strip().lower().rstrip(".!")
 
 
-def approves(text: str, action_id: str) -> bool:
+def approves(text: str, action_id: str, operation: str | None = None) -> bool:
     # No quotations, hypothetical language, substring matching or model authority.
-    return normalized(text) in APPROVALS or text.strip() == f"CONFIRM {action_id}"
+    return (
+        (
+            normalized(text) in APPROVALS
+            and (normalized(text) != "yes, book that time" or operation in {None, "book"})
+        )
+        or text.strip() == f"CONFIRM {action_id}"
+        or (operation == "cancel" and normalized(text) == "confirm cancel")
+    )
 
 
 def rejects(text: str) -> bool:

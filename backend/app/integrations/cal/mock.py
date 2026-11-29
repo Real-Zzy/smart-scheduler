@@ -28,10 +28,13 @@ from app.schemas.scheduling import (
     BookingStatus,
     CancelBookingRequest,
     CreateBookingRequest,
+    CreateEventTypeRequest,
     EventType,
     RescheduleBookingRequest,
     TimeRange,
+    UpdateEventTypeRequest,
 )
+from app.schemas.working_hours import AvailabilitySchedule, WeeklyHoursRule
 
 # Compare-and-set fences every mock mutation, even if a lock lease expires.
 CAS = """
@@ -76,29 +79,128 @@ class MockCalProvider:
             mode=self.mode, id=1, username="mock-founder", timezone="America/New_York"
         )
 
+    async def get_default_schedule(self) -> AvailabilitySchedule:
+        return AvailabilitySchedule(
+            id=1,
+            owner_id=1,
+            mode=self.mode,
+            name="Working hours",
+            timezone="UTC",
+            is_default=True,
+            availability=(
+                WeeklyHoursRule(
+                    days=("Monday", "Tuesday", "Wednesday", "Thursday", "Friday"),
+                    start="09:00",
+                    end="17:00",
+                ),
+            ),
+            overrides=(),
+        )
+
+    async def get_event_schedule(self, identity: int) -> AvailabilitySchedule:
+        event = await self.get_event_type(identity)
+        if not event.editable or event.owner_id != 1:
+            raise UnsupportedEventType()
+        return await self.get_default_schedule()
+
     async def list_event_types(self) -> tuple[EventType, ...]:
-        return (
+        defaults = (
             EventType(
                 mode=self.mode,
                 id=1,
                 title="Founder meeting",
+                slug="founder-meeting",
+                owner_id=1,
+                editable=True,
                 duration=30,
                 durations=(15, 30, 60),
                 owner_ids=(1,),
             ),
             EventType(
-                mode=self.mode, id=2, title="Brief introduction", duration=15, owner_ids=(1,)
+                mode=self.mode,
+                id=2,
+                title="Brief introduction",
+                slug="brief-introduction",
+                duration=15,
+                owner_ids=(1,),
+                owner_id=1,
+                editable=True,
             ),
             EventType(
                 mode=self.mode,
                 id=3,
                 title="Unsupported group event",
+                slug="unsupported-group-event",
                 duration=30,
                 supported=False,
                 owner_ids=(1,),
                 limitation="Group event is unsupported.",
             ),
         )
+
+        _, state = await self._state()
+        overrides = state.get("event_types", {})
+        return tuple(
+            EventType.model_validate(overrides[str(e.id)]) if str(e.id) in overrides else e
+            for e in defaults
+        ) + tuple(
+            EventType.model_validate(value)
+            for key, value in overrides.items()
+            if key not in {str(e.id) for e in defaults}
+        )
+
+    async def get_event_type(self, identity: int) -> EventType:
+        event = next((e for e in await self.list_event_types() if e.id == identity), None)
+        if event is None:
+            raise InvalidRequest()
+        return event
+
+    async def update_event_type(self, request: UpdateEventTypeRequest) -> EventType:
+        from collections.abc import Awaitable
+        from typing import cast
+
+        for _ in range(8):
+            raw, state = await self._state()
+            current = await self.get_event_type(request.event_type_id)
+            if current.owner_id != 1 or not current.editable or not current.supported:
+                raise UnsupportedEventType()
+            updated = current.model_copy(update=request.model_dump(exclude={"event_type_id"}))
+            state.setdefault("event_types", {})[str(current.id)] = updated.model_dump(mode="json")
+            if await cast(
+                Awaitable[int],
+                self.redis.eval(CAS, 1, self.key, raw, json.dumps(state, sort_keys=True)),
+            ):
+                return updated
+            await asyncio.sleep(0)
+        raise AvailabilityConflict()
+
+    async def create_event_type(self, request: CreateEventTypeRequest) -> EventType:
+        from collections.abc import Awaitable
+        from typing import cast
+
+        for _ in range(8):
+            raw, state = await self._state()
+            events = await self.list_event_types()
+            if any(e.slug == request.slug for e in events):
+                raise InvalidRequest()
+            identity = max([state.get("event_sequence", 100), *(e.id for e in events)]) + 1
+            created = EventType(
+                mode=self.mode,
+                id=identity,
+                owner_id=1,
+                owner_ids=(1,),
+                editable=True,
+                **request.model_dump(),
+            )
+            state["event_sequence"] = identity
+            state.setdefault("event_types", {})[str(identity)] = created.model_dump(mode="json")
+            if await cast(
+                Awaitable[int],
+                self.redis.eval(CAS, 1, self.key, raw, json.dumps(state, sort_keys=True)),
+            ):
+                return created
+            await asyncio.sleep(0)
+        raise AvailabilityConflict()
 
     async def list_bookings(
         self, status: BookingFilter | None, cursor: str | None, limit: int

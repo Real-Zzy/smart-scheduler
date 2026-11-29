@@ -1180,3 +1180,145 @@ h2 {
   background: #fef3c7;
   color: #92400e;
 }
+
+.agenda-date-picker {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: #607594;
+}
+.agenda-date-picker input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dce4f1;
+  border-radius: 8px;
+  color: inherit;
+  background: white;
+}
+.agenda-navigation {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+}
+.confirmation-card > summary {
+  cursor: pointer;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.approval-parameters h3,
+.original-meeting-card h3 {
+  margin: 12px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.confirmation-card dl {
+  margin: 0;
+}
+.confirmation-card dt {
+  color: #607594;
+}
+.confirmation-card dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.original-meeting-card {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d8e3f1;
+  border-radius: 8px;
+  background: white;
+}
+.original-meeting-card h3 {
+  margin-top: 0;
+}
+
+.event-type-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.event-type-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.event-type-form input,
+.event-type-form textarea,
+.event-type-form select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: white;
+  color: #334155;
+  padding: 9px;
+  font: inherit;
+}
+.event-type-form textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.event-type-advanced > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.event-type-advanced[open] {
+  display: grid;
+  gap: 12px;
+}
+.event-type-form .event-type-multiple {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.event-type-form input[type="checkbox"] {
+  width: auto;
+}
+.event-type-comparison {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin-top: 14px;
+}
+.event-type-comparison th,
+.event-type-comparison td {
+  text-align: left;
+  vertical-align: top;
+  padding: 10px 6px;
+  border-bottom: 1px solid #dce4f1;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-size: 12px;
+}
+.event-type-comparison tr[data-changed="true"] {
+  background: #e7effd;
+}
+
+.agenda-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.agenda-actions > .button {
+  width: 100%;
+}
+
+.working-hours-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+.working-hours-table th,
+.working-hours-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px;
+  border-bottom: 1px solid #dce4f1;
+  overflow-wrap: anywhere;
+}

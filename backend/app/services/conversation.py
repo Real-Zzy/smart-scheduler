@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.agent.approval import approves, forbidden, normalized, rejects
 from app.agent.time import resolve
 from app.agent.tools import SchedulingTools, candidates, resolve_entity
-from app.agent.understanding import clarification, ground, merge_parameters
+from app.agent.understanding import clarification, ground, latest_booking_read, merge_parameters
 from app.core.logging import correlation_id
 from app.db.models import Action, Message, Task
 from app.domain.enums import ActionState, ActionType, Intent, Mode, Role, TaskStatus
@@ -145,7 +145,21 @@ class ConversationService:
                     item.details.get("request_id") == str(turn.request_id)
                     and item.role == Role.USER
                 ):
-                    if item.content != turn.text:
+                    if (
+                        item.content != turn.text
+                        or item.details.get("event_type_edit")
+                        != (
+                            turn.event_type_edit.model_dump(mode="json")
+                            if turn.event_type_edit
+                            else None
+                        )
+                        or item.details.get("event_type_create")
+                        != (
+                            turn.event_type_create.model_dump(mode="json")
+                            if turn.event_type_create
+                            else None
+                        )
+                    ):
                         logging.getLogger("calpilot").info("duplicate_request_rejected")
                         return response(
                             "That request identity was already used for different input.",
@@ -189,6 +203,12 @@ class ConversationService:
             message.details = {
                 "request_id": str(turn.request_id),
                 "processing": True,
+                "event_type_edit": turn.event_type_edit.model_dump(mode="json")
+                if turn.event_type_edit
+                else None,
+                "event_type_create": turn.event_type_create.model_dump(mode="json")
+                if turn.event_type_create
+                else None,
                 "lease_token": lease,
                 "started_at": self.clock().isoformat(),
                 "task_id": str(task.id),
@@ -227,7 +247,13 @@ class ConversationService:
                 if context.response and context.response.action_state == "FAILED"
                 else TaskStatus.SUCCEEDED
             )
-            if context.intent in {AgentIntent.BOOK, AgentIntent.CANCEL, AgentIntent.RESCHEDULE}:
+            if context.intent in {
+                AgentIntent.BOOK,
+                AgentIntent.CANCEL,
+                AgentIntent.RESCHEDULE,
+                AgentIntent.EDIT_EVENT_TYPE,
+                AgentIntent.CREATE_EVENT_TYPE,
+            }:
                 task.intent = Intent(context.intent.value)
 
     async def button_turn(self, sid: UUID, turn: UserTurn, event: ApprovalEvent) -> AgentResponse:
@@ -366,7 +392,13 @@ class ConversationService:
                 if context.response and context.response.action_state == "FAILED"
                 else TaskStatus.SUCCEEDED
             )
-            if context.intent in {AgentIntent.BOOK, AgentIntent.CANCEL, AgentIntent.RESCHEDULE}:
+            if context.intent in {
+                AgentIntent.BOOK,
+                AgentIntent.CANCEL,
+                AgentIntent.RESCHEDULE,
+                AgentIntent.EDIT_EVENT_TYPE,
+                AgentIntent.CREATE_EVENT_TYPE,
+            }:
                 task.intent = Intent(context.intent.value)
         return result
 
@@ -412,6 +444,60 @@ class ConversationService:
     ) -> AgentResponse:
         from app.services.planning import PlanCoordinator
 
+        if turn.event_type_edit is not None or turn.event_type_create is not None:
+            if context.pending and not await self._pending(sid, context):
+                context.pending = None
+            if context.pending or (
+                context.plan and context.plan.status not in {"completed", "partial_failure"}
+            ):
+                raise ValueError(
+                    "Finish or reject the current operation or plan before editing an event type."
+                )
+            async with self.sessions() as db:
+                unresolved = await db.scalar(
+                    select(Action.id).where(
+                        Action.session_id == sid,
+                        Action.mode == self.mode,
+                        Action.state.in_(
+                            [
+                                ActionState.CONFIRMED,
+                                ActionState.EXECUTING,
+                                ActionState.UNKNOWN,
+                                ActionState.RECONCILING,
+                            ]
+                        ),
+                    )
+                )
+                if unresolved:
+                    raise ValueError(
+                        "Review the unresolved operation before editing an event type."
+                    )
+            editing = context.model_copy(deep=True)
+            editing.plan = None
+            editing.intent = (
+                AgentIntent.CREATE_EVENT_TYPE
+                if turn.event_type_create
+                else AgentIntent.EDIT_EVENT_TYPE
+            )
+            editing.parameters = ExtractedParameters()
+            editing.booking_candidates = []
+            editing.slot_candidates = []
+            editing.candidate_kind = None
+            editing.selected_uid = None
+            editing.graph_run = thread_id(self.mode, sid) + ":" + str(turn.request_id)
+            tools = SchedulingTools(self.scheduling.for_session(sid))
+            editing.response = await self._prepare(
+                sid, zone, tools, editing, turn.event_type_create or turn.event_type_edit
+            )
+            context.__dict__.update(editing.__dict__)
+            await self._save(task_id, context)
+            graph = self._graph(sid, task_id, zone, tools, restore_pending=True)
+            await graph.ainvoke(
+                {"text": "", "context": context.model_dump(mode="json"), "extraction": {}},
+                {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8},
+            )
+            assert context.response is not None
+            return context.response
         return await PlanCoordinator(self).turn(sid, task_id, zone, context, turn)
 
     async def _single(
@@ -524,65 +610,126 @@ class ConversationService:
                 "I can help with scheduling, but cannot expose secrets, run "
                 "arbitrary requests or bypass confirmation."
             )
+        refreshing_preview = False
         if context.pending:
             if not await self._pending(sid, context):
-                context.pending = None
-                return response(
-                    (
-                        "That confirmation is expired or no longer pending. Review the "
-                        "request and ask for a fresh preview."
-                    ),
-                    ConversationStatus.CLARIFICATION,
-                )
-            if rejects(turn.text):
-                await self._pending(sid, context, ActionState.REJECTED)
-                context.pending = None
-                context.intent = None
-                return response("The proposed operation was rejected. No booking was changed.")
-            graph = self._graph(sid, task_id, zone, tools)
-            config = {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8}
-            snapshot = await graph.aget_state(config) if context.graph_run else None
-            saved_pending = (
-                (snapshot.values.get("context", {}).get("pending") or {}) if snapshot else {}
-            )
-            if (
-                not snapshot
-                or not snapshot.next
-                or saved_pending.get("action_id") != str(context.pending.action_id)
-            ):
                 async with self.sessions() as db:
-                    action = await ActionRepository(db).get(
+                    expired_action = await ActionRepository(db).get(
                         context.pending.action_id, sid, self.mode
                     )
-                    assert action is not None
-                    restored_preview = preview(action, zone)
-                context.graph_run = thread_id(self.mode, sid) + ":restore:" + uuid4().hex
-                context.response = restored_preview
-                await self._save(task_id, context)
-                restored_graph = self._graph(sid, task_id, zone, tools, restore_pending=True)
-                await restored_graph.ainvoke(
-                    {"text": "", "context": context.model_dump(mode="json"), "extraction": {}},
-                    {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8},
-                )
-                logging.getLogger("calpilot").info("checkpoint_pending_action_restored")
-                return restored_preview
-            if approves(turn.text, str(context.pending.action_id)):
-                event = button_event.get() or ApprovalEvent.user_text(turn, context.pending)
-                if not await ConfirmationService(self.sessions).confirm(
-                    context.pending, task_id, event
+                context.pending = None
+                if (
+                    normalized(turn.text) == "refresh preview"
+                    and expired_action is not None
+                    and expired_action.state == ActionState.EXPIRED
+                    and expired_action.kind
+                    not in {ActionType.EDIT_EVENT_TYPE, ActionType.CREATE_EVENT_TYPE}
                 ):
-                    return response("This approval is no longer valid.", ConversationStatus.ERROR)
-                outcome = await graph.ainvoke(Command(resume={"approved": True}), config)
-                recovered = ConversationContext.model_validate(outcome["context"])
-                context.__dict__.update(recovered.__dict__)
-                assert context.response is not None
-                return context.response
-        if planned_extraction.get() is not None:
-            extraction = planned_extraction.get()
-            assert extraction is not None
+                    # Re-read the original target; preparation never carries over old consent.
+                    request = expired_action.payload["request"]
+                    context.selected_uid = request.get("uid")
+                    if request.get("start"):
+                        target_zone = (
+                            context.parameters.temporal.timezone
+                            if context.parameters.temporal
+                            else None
+                        ) or zone
+                        intended = datetime.fromisoformat(request["start"]).astimezone(
+                            timezone(target_zone)
+                        )
+                        context.parameters.temporal = TemporalExpression(
+                            day=intended.date().isoformat(),
+                            time=intended.time().isoformat(),
+                            timezone=target_zone,
+                        )
+                    context.parameters.selection = None
+                    context.slot_candidates = []
+                    context.candidate_kind = None
+                    refreshing_preview = True
+                else:
+                    return response(
+                        (
+                            "That confirmation is expired or no longer pending. Review the "
+                            "request and ask for a fresh preview."
+                        ),
+                        ConversationStatus.CLARIFICATION,
+                    )
+            if not refreshing_preview:
+                assert context.pending is not None
+                if rejects(turn.text):
+                    await self._pending(sid, context, ActionState.REJECTED)
+                    context.pending = None
+                    context.intent = None
+                    return response("The proposed operation was rejected. No booking was changed.")
+                graph = self._graph(sid, task_id, zone, tools)
+                config = {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8}
+                snapshot = await graph.aget_state(config) if context.graph_run else None
+                saved_pending = (
+                    (snapshot.values.get("context", {}).get("pending") or {}) if snapshot else {}
+                )
+                if (
+                    not snapshot
+                    or not snapshot.next
+                    or saved_pending.get("action_id") != str(context.pending.action_id)
+                ):
+                    async with self.sessions() as db:
+                        action = await ActionRepository(db).get(
+                            context.pending.action_id, sid, self.mode
+                        )
+                        assert action is not None
+                        restored_preview = preview(action, zone)
+                    context.graph_run = thread_id(self.mode, sid) + ":restore:" + uuid4().hex
+                    context.response = restored_preview
+                    await self._save(task_id, context)
+                    restored_graph = self._graph(sid, task_id, zone, tools, restore_pending=True)
+                    await restored_graph.ainvoke(
+                        {"text": "", "context": context.model_dump(mode="json"), "extraction": {}},
+                        {"configurable": {"thread_id": context.graph_run}, "recursion_limit": 8},
+                    )
+                    logging.getLogger("calpilot").info("checkpoint_pending_action_restored")
+                    return restored_preview
+                if approves(turn.text, str(context.pending.action_id), context.pending.kind.value):
+                    event = button_event.get() or ApprovalEvent.user_text(turn, context.pending)
+                    if not await ConfirmationService(self.sessions).confirm(
+                        context.pending, task_id, event
+                    ):
+                        return response(
+                            "This approval is no longer valid.", ConversationStatus.ERROR
+                        )
+                    outcome = await graph.ainvoke(Command(resume={"approved": True}), config)
+                    recovered = ConversationContext.model_validate(outcome["context"])
+                    context.__dict__.update(recovered.__dict__)
+                    assert context.response is not None
+                    return context.response
+        if context.pending and context.pending.kind in {
+            ActionType.EDIT_EVENT_TYPE,
+            ActionType.CREATE_EVENT_TYPE,
+        }:
+            return response(
+                "Review the event type changes and explicitly confirm or reject them.",
+                ConversationStatus.CONFIRMATION,
+                preview=context.response.preview if context.response else None,
+                approval_action_id=context.pending.action_id,
+            )
+        if context.intent in {AgentIntent.EDIT_EVENT_TYPE, AgentIntent.CREATE_EVENT_TYPE}:
+            context.intent = None
+            return response(
+                "Open Event types to review current settings and prepare a new preview."
+            )
+        if refreshing_preview:
+            extraction = IntentExtractionResult(intent=AgentIntent.INFORMATION)
+        elif latest_booking_read(turn.text):
+            extraction = IntentExtractionResult(
+                intent=AgentIntent.LIST,
+                parameters=ExtractedParameters(reference=BookingReference(pronoun=True)),
+            )
+        elif planned_extraction.get() is not None:
+            proposed = planned_extraction.get()
+            assert proposed is not None
+            extraction = proposed
         elif (followup := clarification(context, turn.text)) is not None:
             extraction = followup
-        elif normalized(turn.text) == "resume" and context.intent:
+        elif normalized(turn.text) in {"resume", "refresh preview"} and context.intent:
             extraction = IntentExtractionResult(intent=AgentIntent.INFORMATION)
         else:
             emit("status_update", phase="interpretation_started")
@@ -665,6 +812,11 @@ class ConversationService:
                 },
             )
             return AgentResponse.model_validate(output["context"]["response"])
+        if extraction.intent in {AgentIntent.EDIT_EVENT_TYPE, AgentIntent.CREATE_EVENT_TYPE}:
+            return response(
+                "Open Event types to choose an owned ordinary event type "
+                "and review changes before saving."
+            )
         if extraction.intent in {AgentIntent.HELP, AgentIntent.UNSUPPORTED}:
             return response(
                 "I can book, list, cancel or reschedule Cal.com meetings. Provide "
@@ -701,6 +853,7 @@ class ConversationService:
                     ),
                     ConversationStatus.CONFIRMATION,
                     preview=context.response.preview if context.response else None,
+                    approval_action_id=context.pending.action_id,
                 )
         primary = {AgentIntent.BOOK, AgentIntent.CANCEL, AgentIntent.RESCHEDULE}
         if context.intent and extraction.intent in primary and extraction.intent != context.intent:
@@ -808,6 +961,7 @@ class ConversationService:
                     original = action.payload.get("original") or {}
                     original_start, original_end = original.get("start"), original.get("end")
             tools.start("execute_authorized")
+            creating_event_type = context.pending.kind == ActionType.CREATE_EVENT_TYPE
             result = await tools.services.mutations.execute(context.pending)
             tools.record("execute_authorized", 1)
             context.pending = None
@@ -818,7 +972,7 @@ class ConversationService:
                 context.latest_uid = result.booking.uid
                 context.latest = result.booking
                 context.previous_uid = result.booking.previous_uid
-            else:
+            elif not result.event_type:
                 context.latest = None
                 context.latest_uid = None
             context.booking_candidates = []
@@ -839,6 +993,15 @@ class ConversationService:
                 if result.state == ActionState.UNKNOWN
                 else f"Operation {result.state.value.lower()}."
             )
+            if result.event_type is not None:
+                text = (
+                    "Event type created and verified. Booking a meeting requires separate approval."
+                    if creating_event_type
+                    else (
+                        "Event type changes saved and verified. "
+                        "Retry your booking request when ready."
+                    )
+                )
             guidance = {
                 "availability_conflict": (
                     "This time slot is no longer available. Please choose a new "
@@ -852,6 +1015,15 @@ class ConversationService:
                     "event and review a new preview."
                 ),
             }
+            if creating_event_type:
+                guidance["availability_conflict"] = (
+                    "The slug may now be in use. Reload event types "
+                    "and review a new creation preview."
+                )
+                guidance["invalid_request"] = (
+                    "The new event type settings or slug changed. "
+                    "Review current types and a new preview."
+                )
             if result.state == ActionState.FAILED:
                 text = guidance.get(
                     result.error_code or "",
@@ -866,6 +1038,13 @@ class ConversationService:
                 if result.state in {ActionState.FAILED, ActionState.UNKNOWN}
                 else ConversationStatus.COMPLETED,
                 action_state=result.state.value,
+                event_type=(
+                    result.event_type.creation_settings()
+                    if creating_event_type
+                    else result.event_type.settings()
+                )
+                if result.event_type
+                else None,
                 original_start=original_start,
                 original_end=original_end,
                 booking_status=result.booking.status.value if result.booking else None,
@@ -904,6 +1083,25 @@ class ConversationService:
         tools: SchedulingTools,
         context: ConversationContext,
     ) -> AgentResponse:
+        if p.reference and p.reference.pronoun:
+            if not context.latest_uid:
+                return response(
+                    "There is no verified recent booking in this conversation. "
+                    "Please identify the meeting.",
+                    ConversationStatus.CLARIFICATION,
+                )
+            booking = await tools.get_booking(context.latest_uid)
+            context.latest = booking
+            context.booking_candidates = [booking]
+            context.candidate_kind = "booking"
+            context.candidates_expire_at = (self.clock() + timedelta(minutes=5)).isoformat()
+            return response(
+                "The referenced Cal.com booking exists; "
+                f"its current status is {booking.status.value}.",
+                bookings=candidates([booking]),
+                tool_results=tools.results,
+                display_timezone=zone,
+            )
         window = resolve(p.temporal or TemporalExpression(day="today"), zone, self.clock, read=True)
         bookings = await tools.list_bookings(window, tuple(p.statuses))
         if p.attendee_name or p.attendee_email:
@@ -928,7 +1126,12 @@ class ConversationService:
         return response(
             "Cal.com bookings are listed below."
             if bookings
-            else "No matching Cal.com bookings were returned."
+            else (
+                "No matching Cal.com bookings were returned between "
+                f"{window.start.astimezone(timezone(zone)):%Y-%m-%d %H:%M} and "
+                f"{window.end.astimezone(timezone(zone)):%Y-%m-%d %H:%M} ({zone}). "
+                "A booking outside this range may still exist."
+            )
             + (
                 " The result is incomplete; this does not establish that your schedule is free."
                 if not complete
@@ -1065,12 +1268,35 @@ class ConversationService:
                 if not p.event_preference or p.event_preference.casefold() in e.title.casefold()
             ]
             tools.record("match_event_types", len(choices_events))
-            if len(choices_events) != 1:
-                titles = ", ".join(
-                    e.title + f" ({e.duration} minutes)" for e in matches.alternatives
+            if not matches.matches:
+                available = "; ".join(
+                    e.title
+                    + " ("
+                    + ", ".join(str(d) for d in (e.durations or (e.duration,)))
+                    + " minutes)"
+                    for e in matches.alternatives
+                    if e.supported
                 )
                 return response(
-                    "Choose a supported event type by its title. Available options: " + titles,
+                    f"No compatible Cal.com event type is available for a {duration}-minute "
+                    "meeting. "
+                    + (
+                        f"Available event types: {available}. "
+                        f"These do not support {duration} minutes. "
+                        if available
+                        else "No supported event types are currently available. "
+                    )
+                    + f"To keep {duration} minutes, create or update an event type in Cal.com, "
+                    "or open Event types to review an owned ordinary type. "
+                    "You can also request a different supported duration; "
+                    "I will not shorten the meeting automatically.",
+                    ConversationStatus.CLARIFICATION,
+                )
+            if len(choices_events) != 1:
+                titles = ", ".join(e.title + f" ({duration} minutes)" for e in matches.matches)
+                return response(
+                    f"Choose an event type that supports {duration} minutes by its title. "
+                    "Available options: " + titles,
                     ConversationStatus.CLARIFICATION,
                 )
             event_id = choices_events[0].id
@@ -1086,12 +1312,16 @@ class ConversationService:
         slots = await tools.services.availability.slots(query)
         tools.record("get_available_slots", len(slots))
         if not slots:
+            tools.start("diagnose_availability")
+            diagnosis = await tools.services.availability_diagnostics.diagnose(query)
+            tools.record(
+                "diagnose_availability",
+                len(diagnosis.findings),
+                complete=not diagnosis.unverified,
+                limitation="diagnostic_reads_incomplete" if diagnosis.unverified else None,
+            )
             return response(
-                (
-                    "No available slot was returned for that window. Please provide "
-                    "another date or time window."
-                ),
-                ConversationStatus.CLARIFICATION,
+                diagnosis.text(), ConversationStatus.CLARIFICATION, tool_results=tools.results
             )
         chosen = None
         if p.selection and context.candidate_kind == "slot" and not context.slot_candidates:
@@ -1145,7 +1375,8 @@ class ConversationService:
             context.candidate_kind = "slot"
             context.candidates_expire_at = (self.clock() + timedelta(minutes=5)).isoformat()
             return response(
-                "Choose an available slot by number.",
+                "Choose one of these suggested slots, or type another start time and time zone. "
+                "I will check its availability before preparing a new preview.",
                 ConversationStatus.CLARIFICATION,
                 slots=[
                     CandidateSlot(
@@ -1205,22 +1436,7 @@ class ConversationService:
         async with self.sessions() as db:
             action = await ActionRepository(db).get(pending.action_id, sid, self.mode)
             assert action is not None
-            preview = {
-                "operation": pending.kind.value,
-                "parameters": {
-                    k: v
-                    for k, v in action.payload["request"].items()
-                    if k not in {"uid", "event_type_id"}
-                },
-                "original": {
-                    k: v
-                    for k, v in (action.payload.get("original") or {}).items()
-                    if k in {"title", "start", "end", "attendees", "guests", "status"}
-                }
-                or None,
-                "timezone": zone,
-                "expires_at": pending.expires_at.isoformat(),
-            }
+            result_preview = preview(action, zone).preview
         tools.record("prepare_" + pending.kind.value)
         return response(
             (
@@ -1228,5 +1444,6 @@ class ConversationService:
                 "preview, No to reject, or describe a change."
             ),
             ConversationStatus.CONFIRMATION,
-            preview=preview,
+            preview=result_preview,
+            approval_action_id=pending.action_id,
         )

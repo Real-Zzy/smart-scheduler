@@ -2,7 +2,7 @@
 
 import json
 import secrets
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Annotated, cast
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
@@ -14,6 +14,7 @@ from app.core.resources import Resources
 from app.db.models import Action, Session
 from app.domain.enums import ActionState
 from app.domain.time import utc_now
+from app.integrations.cal.errors import SchedulingError
 from app.runtime.streams import StreamTasks
 from app.schemas.agent import AgentResponse, UserTurn
 from app.schemas.recovery import RecoveryInfo
@@ -23,11 +24,13 @@ from app.schemas.web import (
     ActionView,
     BrowserConfig,
     ChatRequest,
+    EditableEventType,
     MessageView,
     NewSession,
     RenameSession,
     SessionView,
 )
+from app.schemas.working_hours import WorkingHoursView
 from app.services.confirmation import ApprovalEvent
 from app.services.recovery.turns import authoritative_response, preview
 from app.services.web.workspace import Workspace
@@ -164,6 +167,10 @@ async def chat(body: ChatRequest, request: Request, w: Web) -> StreamingResponse
     text = body.text.strip()
     if not text:
         raise HTTPException(422)
+    if (
+        body.event_type_edit is not None or body.event_type_create is not None
+    ) and body.candidate_id:
+        raise HTTPException(422)
     if body.candidate_id:
         ctx = await w.context(body.session_id)
         if (
@@ -196,7 +203,13 @@ async def chat(body: ChatRequest, request: Request, w: Web) -> StreamingResponse
 
     async def execute() -> AgentResponse:
         result = await w.r.conversation(w.id).turn(
-            body.session_id, UserTurn(request_id=body.request_id, text=text)
+            body.session_id,
+            UserTurn(
+                request_id=body.request_id,
+                text=text,
+                event_type_edit=body.event_type_edit,
+                event_type_create=body.event_type_create,
+            ),
         )
         async with w.r.database.sessions() as db, db.begin():
             owner = await db.get(Session, body.session_id, with_for_update=True)
@@ -276,13 +289,39 @@ async def action_command(
     return streaming(request, body.session_id, body.request_id, execute)
 
 
+@router.get("/working-hours", response_model=WorkingHoursView | None)
+async def working_hours(w: Web, response: Response) -> WorkingHoursView | None:
+    response.headers["Cache-Control"] = "no-store"
+    services = w.r.scheduling.for_workspace(w.id).for_session(w.id)
+    try:
+        return await services.working_hours.get()
+    except SchedulingError:
+        raise HTTPException(503, "Working hours unavailable.") from None
+
+
+@router.get("/event-types/summary")
+async def event_type_summary(w: Web) -> dict[str, int]:
+    events = await w.r.scheduling.for_workspace(w.id).for_session(w.id).event_types.list(fresh=True)
+    return {"total": len(events)}
+
+
+@router.get("/event-types", response_model=list[EditableEventType])
+async def event_types(w: Web, session_id: UUID) -> list[EditableEventType]:
+    await w.own(session_id)
+    events = await w.r.scheduling.for_workspace(w.id).for_session(session_id).event_types.editable()
+    return [EditableEventType(id=e.id, **e.settings().model_dump()) for e in events]
+
+
 @router.get("/agenda", response_model=BookingPage)
-async def agenda(w: Web, timezone: str = "America/New_York") -> BookingPage:
+async def agenda(
+    w: Web, timezone: str = "America/New_York", day: date | None = None
+) -> BookingPage:
     try:
         zone = ZoneInfo(timezone)
         now = utc_now().astimezone(zone)
-        start = datetime.combine(now.date(), time.min, zone)
-        end = datetime.combine(now.date() + timedelta(days=1), time.min, zone)
+        selected_day = day or now.date()
+        start = datetime.combine(selected_day, time.min, zone)
+        end = datetime.combine(selected_day + timedelta(days=1), time.min, zone)
         return (
             await w.r.scheduling.for_workspace(w.id)
             .for_session(w.id)

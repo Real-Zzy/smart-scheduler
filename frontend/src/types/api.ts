@@ -14,6 +14,7 @@ export interface Session {
   mode: Mode;
   updated_at: string;
   pending?: Pending | null;
+  expired_pending?: Pending | null;
   candidate_set?: string | null;
   original_start?: string | null;
   original_end?: string | null;
@@ -43,6 +44,8 @@ export interface Slot {
   timezone: string;
 }
 export interface AgentResponse {
+  event_type?: (EventTypeSettings & { slug?: string }) | null;
+  approval_action_id?: string | null;
   plan?: TaskPlan | null;
   daily_summary?: DailySummary | null;
   candidate_set?: string | null;
@@ -156,4 +159,28 @@ export interface TaskPlan {
     error: string | null;
     result: { text: string; action_state: string | null } | null;
   }[];
+}
+
+export interface EventTypeSettings {
+  title: string;
+  description: string;
+  duration: number;
+  durations: number[];
+}
+export interface EditableEventType extends EventTypeSettings {
+  id: number;
+}
+export interface EventTypeEdit extends EventTypeSettings {
+  event_type_id: number;
+}
+
+export interface EventTypeCreation extends EventTypeSettings {
+  slug: string;
+}
+
+export interface WorkingHours {
+  name: string;
+  timezone: string;
+  days: { day: string; periods: { start: string; end: string }[] }[];
+  overrides: { date: string; periods: { start: string; end: string }[] }[];
 }

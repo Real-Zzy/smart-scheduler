@@ -1,19 +1,26 @@
+import type { ReactNode } from "react";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import type { Page } from "../../types/api";
 import { Button } from "../../components/ui/button";
-import { clock } from "../../lib/time";
+import { calendarDate, clock, shiftDay, timeZoneLabel } from "../../lib/time";
 export function Agenda({
   data,
   loading,
   error,
   zone,
   refresh,
+  day,
+  onDayChange,
+  dateActions,
 }: {
   data?: Page;
   loading: boolean;
   error: boolean;
   zone: string;
   refresh: () => void;
+  day: string;
+  onDayChange: (day: string) => void;
+  dateActions?: ReactNode;
 }) {
   const upcoming =
     data?.bookings.filter(
@@ -23,22 +30,52 @@ export function Agenda({
     <>
       <div className="agenda-heading">
         <CalendarDays size={18} />
-        <h2>Today's agenda</h2>
+        <h2>
+          {day === calendarDate(zone) ? "Today's agenda" : "Daily agenda"}
+        </h2>
         <Button variant="ghost" aria-label="Refresh agenda" onClick={refresh}>
           <RefreshCw size={14} />
         </Button>
       </div>
+      <label className="agenda-date-picker">
+        Date
+        <input
+          type="date"
+          aria-label="Agenda date"
+          value={day}
+          onChange={(event) => {
+            if (event.target.value) onDayChange(event.target.value);
+          }}
+        />
+      </label>
+      <div className="agenda-navigation">
+        <Button
+          aria-label="Previous day"
+          onClick={() => onDayChange(shiftDay(day, -1))}
+        >
+          Previous
+        </Button>
+        <Button onClick={() => onDayChange(calendarDate(zone))}>Today</Button>
+        <Button
+          aria-label="Next day"
+          onClick={() => onDayChange(shiftDay(day, 1))}
+        >
+          Next
+        </Button>
+      </div>
       <p className="agenda-date">
         {new Intl.DateTimeFormat("en-US", {
-          timeZone: zone,
+          timeZone: "UTC",
           weekday: "long",
+          year: "numeric",
           month: "long",
           day: "numeric",
-        }).format(new Date())}
+        }).format(new Date(day + "T12:00:00Z"))}
       </p>
-      <p className="zone">{zone}</p>
+      <p className="zone">Time zone: {timeZoneLabel(zone)}</p>
+      {dateActions}
       {loading ? (
-        <p role="status">Loading today's bookings…</p>
+        <p role="status">Loading bookings for the selected date…</p>
       ) : error ? (
         <div role="alert" className="notice">
           Agenda unavailable.
@@ -53,17 +90,20 @@ export function Agenda({
           )}
           <div className="agenda-count">
             {data?.complete ? upcoming.length : "—"}
-            <span>Cal.com bookings today</span>
+            <span>Cal.com bookings on this date</span>
           </div>
           {upcoming.length === 0 ? (
             <div className="agenda-empty">
               <CalendarDays size={26} />
               <strong>
                 {data?.complete
-                  ? "No bookings today"
+                  ? "No bookings on this date"
                   : "No bookings in these results"}
               </strong>
-              <p>New meetings for today will appear here after confirmation.</p>
+              <p>
+                Bookings for the selected date appear here after verified
+                confirmation.
+              </p>
             </div>
           ) : (
             upcoming.map((b) => (

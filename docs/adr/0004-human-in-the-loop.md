@@ -19,3 +19,17 @@ Implicit approval and LLM-only consent are unsafe; button-only consent excludes 
 ## Consequences
 
 Extra turns add friction. Changing payloads requires new consent; cached slots and model-supplied IDs never authorize execution. Basic protection must exist before Phase 3 exposes any Agent write tool.
+
+
+## Owner-authorized configuration edits
+
+The same decision applies to the later owned event-type editor: four typed settings,
+a freshly read before/after preview, independent explicit confirmation and the shared
+execution claim. A form submission prepares a proposal and never authorizes a save.
+Migration 0002 adds the edit kind without changing the original transition guard.
+See [event-type editing](../architecture/event-type-editing.md).
+
+
+The owner-authorized creation form likewise prepares five immutable settings before
+a separate confirmation. Migration 0003 adds the distinct create kind. Creation is
+never inferred from a booking request and never authorizes a subsequent booking.

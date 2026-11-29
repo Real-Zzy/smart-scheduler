@@ -136,8 +136,11 @@ writes are absent. Sanitized evaluation failure artifacts are retained. Local ru
 are distinguished from remote Actions, which remains NOT_TESTED without an observed
 run of these uncommitted changes. No automatic push or dispatch is performed.
 
-Existing architecture Mermaid sources are preserved. All 41 existing diagrams were
+Historical Phase 7 evidence: all 41 existing diagrams were
 rendered locally; representative system, topology, workflow, action state, web
-confirmation/SSE, planning and reconciliation images were inspected. Canonical
-Phase 0 diagrams remain target design; their original 8080 port/text-delta labels
-are not claims about current 3000 deployment or implemented token streaming.
+confirmation/SSE, planning and reconciliation images were inspected. Phase 8 reconciles canonical delivery-facing labels with localhost:3000, internal
+backend access, actual execution-event SSE and Redis-persisted Mock scheduling.
+The evaluation diagram above is an explicit evaluation-only composition, not a
+product mode combining paid OpenAI with the normal Mock workspace. Latest measured
+quality and its source-snapshot qualification are in the
+[Phase 7.1 report](../development/phase7.1-report.md).

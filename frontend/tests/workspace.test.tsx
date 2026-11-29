@@ -116,12 +116,16 @@ describe("workspace interactions", () => {
     await userEvent.click(screen.getByRole("button", { name: "Reject" }));
     expect(onAction).toHaveBeenCalledWith("reject", pending);
   });
-  it("makes historical previews non-actionable", () => {
+  it("makes historical previews non-actionable even after expanding them", async () => {
     cards({ preview: { operation: "book" } }, false);
     expect(
       screen.queryByRole("button", { name: "Confirm booking" }),
     ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByText("Previous approval preview"));
     expect(screen.getByText(/Historical preview/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Confirm booking" }),
+    ).not.toBeInTheDocument();
   });
   it("disables expired approval", () => {
     cards({ preview: { operation: "book" } }, true, {
@@ -190,7 +194,14 @@ describe("workspace interactions", () => {
   it("offers a read refresh for agenda errors and accurate empty presentation", async () => {
     const refresh = vi.fn();
     const { rerender } = render(
-      <Agenda loading={false} error zone="UTC" refresh={refresh} />,
+      <Agenda
+        day="2030-01-08"
+        onDayChange={() => {}}
+        loading={false}
+        error
+        zone="UTC"
+        refresh={refresh}
+      />,
     );
     await userEvent.click(
       screen.getByRole("button", { name: "Try this read again" }),
@@ -198,6 +209,8 @@ describe("workspace interactions", () => {
     expect(refresh).toHaveBeenCalled();
     rerender(
       <Agenda
+        day="2030-01-08"
+        onDayChange={() => {}}
         data={{ bookings: [], complete: false, limitation: "page_limit" }}
         loading={false}
         error={false}

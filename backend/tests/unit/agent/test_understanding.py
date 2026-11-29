@@ -176,3 +176,25 @@ async def test_conversation_disables_environment_enabled_private_tracing(monkeyp
 
     monkeypatch.setattr(service, "_turn", run)
     assert (await service.turn(uuid4(), UserTurn(text="synthetic"))).text == "Synthetic result"
+
+
+@pytest.mark.parametrize("operation", ["book", "reschedule", None])
+def test_cancel_confirmation_cannot_authorize_other_operations(operation):
+    assert not approves("confirm cancel", "synthetic", operation)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '"confirm cancel"',
+        "do not confirm cancel",
+        "if I confirm cancel",
+        "confirm cancel and book another",
+    ],
+)
+def test_cancel_confirmation_rejects_quoted_or_extended_input(text):
+    assert not approves(text, "synthetic", "cancel")
+
+
+def test_cancel_confirmation_accepts_whole_actual_user_turn():
+    assert approves(" Confirm cancel. ", "synthetic", "cancel")

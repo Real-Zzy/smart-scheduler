@@ -9,14 +9,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.db.models import Action, Message, Task
 from app.domain.actions import payload_hash
-from app.domain.enums import ActionState, Role, TaskStatus
+from app.domain.enums import ActionState, ActionType, Role, TaskStatus
 from app.domain.time import Clock, utc_now
 from app.integrations.cal.errors import AuthorizationFailure
 from app.repositories.actions import ActionRepository
 from app.repositories.conversations import ConversationRepository
 from app.schemas.agent import AgentIntent, AgentResponse, ConversationContext, ConversationStatus
 from app.schemas.recovery import RecoveryInfo
-from app.schemas.scheduling import PreparedOperation
+from app.schemas.scheduling import EventType, PreparedOperation
 from app.services.recovery.actions import ActionRecoveryService
 
 
@@ -32,7 +32,39 @@ def prepared(action: Action) -> PreparedOperation:
 
 
 def preview(action: Action, zone: str) -> AgentResponse:
+    if action.kind == ActionType.CREATE_EVENT_TYPE:
+        return AgentResponse(
+            approval_action_id=action.id,
+            text=(
+                "Review the complete new event type. Creating it does not book a meeting. "
+                "Confirm creation separately."
+            ),
+            status=ConversationStatus.CONFIRMATION,
+            preview={
+                "operation": action.kind.value,
+                "parameters": action.payload["request"],
+                "timezone": zone,
+                "expires_at": action.expires_at.isoformat(),
+            },
+        )
+    if action.kind == ActionType.EDIT_EVENT_TYPE:
+        original = EventType.model_validate(action.payload["original"])
+        return AgentResponse(
+            approval_action_id=action.id,
+            text="Review the event type changes. Confirm only if these exact settings are correct.",
+            status=ConversationStatus.CONFIRMATION,
+            preview={
+                "operation": action.kind.value,
+                "before": original.settings().model_dump(mode="json"),
+                "after": {
+                    k: v for k, v in action.payload["request"].items() if k != "event_type_id"
+                },
+                "timezone": zone,
+                "expires_at": action.expires_at.isoformat(),
+            },
+        )
     return AgentResponse(
+        approval_action_id=action.id,
         text="Review the exact operation again. A new explicit confirmation is required.",
         status=ConversationStatus.CONFIRMATION,
         preview={

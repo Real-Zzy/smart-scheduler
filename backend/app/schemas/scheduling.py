@@ -50,6 +50,37 @@ class AccountProfile(Contract):
         return value
 
 
+class EventTypeSettings(Contract):
+    title: Annotated[str, Field(min_length=1, max_length=200)]
+    description: Annotated[str, Field(max_length=5000)]
+    duration: Annotated[int, Field(strict=True, ge=1, le=1440)]
+    durations: tuple[Annotated[int, Field(strict=True, ge=1, le=1440)], ...] = Field(
+        min_length=1, max_length=20
+    )
+
+    @field_validator("title")
+    @classmethod
+    def nonblank_title(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("The event type name must not be blank.")
+        return value.strip()
+
+    @model_validator(mode="after")
+    def default_in_options(self) -> EventTypeSettings:
+        if self.duration not in self.durations or len(set(self.durations)) != len(self.durations):
+            raise ValueError("Allowed durations must be unique and include the default duration.")
+        object.__setattr__(self, "durations", tuple(sorted(self.durations)))
+        return self
+
+
+class CreateEventTypeRequest(EventTypeSettings):
+    slug: Annotated[str, Field(min_length=1, max_length=100, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")]
+
+
+class UpdateEventTypeRequest(EventTypeSettings):
+    event_type_id: Identifier
+
+
 class EventType(Contract):
     mode: Mode
     id: Identifier
@@ -59,6 +90,24 @@ class EventType(Contract):
     owner_ids: tuple[int, ...] = ()
     supported: bool = True
     required_fields: tuple[str, ...] = ()
+    description: str = ""
+    slug: str | None = None
+    owner_id: Identifier | None = None
+    editable: bool = False
+
+    def settings(self) -> EventTypeSettings:
+        return EventTypeSettings(
+            title=self.title,
+            description=self.description,
+            duration=self.duration,
+            durations=self.durations or (self.duration,),
+        )
+
+    def creation_settings(self) -> CreateEventTypeRequest:
+        if self.slug is None:
+            raise ValueError("The event type slug could not be verified.")
+        return CreateEventTypeRequest(**self.settings().model_dump(), slug=self.slug)
+
     limitation: str | None = None
 
     def supports(self, duration: int) -> bool:
@@ -219,6 +268,7 @@ class SchedulingOperationResult(Contract):
     mode: Mode
     state: ActionState
     booking: Booking | None = None
+    event_type: EventType | None = None
     error_code: str | None = None
 
 

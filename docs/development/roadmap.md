@@ -24,8 +24,23 @@ Phase 4 reliability is ACCEPTED with 180 offline tests, 77 real-service tests an
 44/50 strict extraction cases, 47/50 intent, 37/39 root parameters and 8/8 decomposition
 and dependencies. Conditional delivery review remains necessary for the residual
 intent and task-parameter limitations. See [Phase 7.1 results](phase7.1-report.md).
-Phase 8 is **NOT STARTED**. See
+Phase 8 delivery preparation is authorized and implemented: reviewer reproduction,
+final README/capability matrix, actual synthetic screenshots, demo script and submission
+checklist. Final acceptance is **PENDING_OWNER_ACTION** for current Live browser
+verification, an actual recording and the reviewed release commit/accessibility/CI.
+See [Phase 8 results](phase8-report.md) and the later
+[owner acceptance fixes](phase8-feedback-report.md), including selectable agenda dates,
+and [second review corrections](phase8-review2-report.md). See
 [Phase 1 results](phase1-report.md) and the historical [Phase 0 report](phase0-report.md).
+The owner additionally authorized [owned event-type editing](event-type-editing-report.md),
+with four settings, an explicit before/after approval and migration 0002. This is a
+scoped extension using the existing architecture, not a new roadmap phase. The later
+[creation extension](event-type-creation-report.md) adds a five-field preview and
+independent confirmation, a full-catalog count entry and migration 0003.
+The owner also authorized [read-only working hours](working-hours-report.md), using
+the provider's default schedule without adding schedule editing or new migrations.
+The subsequent [empty-slot diagnosis](availability-diagnostics-report.md) extension
+adds bounded read-only evidence for book/reschedule, with no new writes or migrations.
 These are engineering gates within a five-day challenge, not nine separate days.
 
 | Phase | Objective and dependencies | Deliverables | Acceptance gate |
@@ -38,7 +53,7 @@ These are engineering gates within a five-day challenge, not nine separate days.
 | 5: React Workspace and SSE | ACCEPTED; final deployed browser, quality, source and visual checks pass | React workspace, Nginx build, REST/SSE proxy, cards, confirmation and reconnect behavior | Four P0 flows work through English UI; disconnect preserves durable outcomes; only localhost frontend published |
 | 6: Advanced Agent Features | Only after all P0 capabilities pass; depends on Phase 5 | Selected P1 multi-intent, summaries, recommendations and developer tooling | Independent confirmations, dependency handling and partial success tested; additions cannot weaken P0 safety |
 | 7: Testing, Evaluation, and CI | Expands checks already required in every phase | Integration, Playwright, Agent dataset, frontend gates and build checks | Mock full-stack suite passes without credentials; measured evaluation results recorded; observed remote CI distinguished from local results |
-| 8: Documentation and Final Delivery | Depends on P0 acceptance and final regression checks | Setup/run guide, demo video, final repository review and optionally authorized publication | Clean reproducible startup, honest feature/status list, sanitized demonstration, user-approved publication |
+| 8: Documentation and Final Delivery | Delivery preparation implemented; final owner gates pending | Reviewer quickstart, capability matrix, screenshots, demo script and release checklist | Local Mock checks pass; owner must complete Live browser acceptance, actual recording, accessible release commit and observed remote CI |
 
 Phases 3 and 4 deliberately overlap in safety concerns: mutation protection is a
 prerequisite for the first Agent-triggered write, never a later retrofit. Read-only

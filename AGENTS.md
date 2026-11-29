@@ -15,7 +15,18 @@ and docs/architecture/reliability-and-recovery.md. Phase 5 is accepted. Read doc
 docs/architecture/web-application.md. Phase 6 is accepted; read docs/development/phase6-report.md and
 docs/architecture/advanced-agent-features.md. Phase 7 evaluation/observability is implemented;
 read docs/development/phase7-report.md for actual model-quality gaps and local evidence.
-Do not start Phase 8.
+Phase 7.1 functional remediation is verified; read docs/development/phase7.1-report.md.
+Phase 8 is authorized for final verification/documentation/demo preparation only.
+Read docs/development/phase8-report.md for initial release evidence and owner-controlled gates.
+Read docs/development/phase8-feedback-report.md for the owner-authorized acceptance fixes.
+The owner subsequently authorized owned ordinary event-type editing; read
+docs/architecture/event-type-editing.md and docs/development/event-type-editing-report.md.
+Migration 0002 is authorized for editing. The owner also authorized ordinary event-type
+creation and a full-catalog count entry; read docs/architecture/event-type-creation.md
+and docs/development/event-type-creation-report.md. Migration 0003 is authorized for
+creation; revisions 0001 and 0002 remain frozen.
+Do not add unrelated major features, reuse paid inference budgets, automate Live approvals,
+upload traces, commit, push or submit without separate explicit authorization.
 Follow frozen requirements and the current phase; do not implement unrelated or
 future functionality. Do not silently change approved architecture. Document real
 blockers and deviations, and update architecture when a change is approved.

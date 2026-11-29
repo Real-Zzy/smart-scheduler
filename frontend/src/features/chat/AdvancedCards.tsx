@@ -1,4 +1,4 @@
-import { dateTime } from "../../lib/time";
+import { dateTime, timeZoneLabel } from "../../lib/time";
 import type { TaskPlan, DailySummary } from "../../types/api";
 export function PlanCard({ plan }: { plan: TaskPlan }) {
   return (
@@ -69,7 +69,9 @@ export function DailySummaryCard({ summary: s }: { summary: DailySummary }) {
           {s.complete ? "Complete provider result" : "Partial result"}
         </span>
       </div>
-      <p className="fine-print">{s.timezone} · known provider bookings</p>
+      <p className="fine-print">
+        {timeZoneLabel(s.timezone)} · known provider bookings
+      </p>
       <div className="summary-metrics">
         <div>
           <strong>{s.meeting_count}</strong>

@@ -113,7 +113,9 @@ async def test_uncorrelated_create_and_empty_results_stay_unknown(recovery, monk
     async with db.sessions() as session:
         rows = list(
             await session.scalars(
-                select(OperationAttempt).where(OperationAttempt.action_id == p.action_id)
+                select(OperationAttempt)
+                .where(OperationAttempt.action_id == p.action_id)
+                .order_by(OperationAttempt.attempt_number)
             )
         )
         assert len(rows) == 2 and rows[1].details["kind"] == "reconciliation"

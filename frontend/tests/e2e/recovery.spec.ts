@@ -8,7 +8,9 @@ test("UNKNOWN stays visible and read-only reconciliation never retries a mutatio
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Start a conversation" }).click();
-  await expect(page.getByRole("textbox")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Message CalPilot" }),
+  ).toBeEnabled();
   const sid = await page.evaluate(() =>
     localStorage.getItem("calpilot-session"),
   );

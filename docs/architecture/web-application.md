@@ -7,6 +7,8 @@ ConversationService. No second Agent or authorization state machine exists.
 The three-column light workspace includes persistent conversations, structured
 chat results, explicit approval cards, today's provider bookings and a collapsible
 sanitized execution panel. Responsive navigation keeps chat usable on narrow screens.
+Generate Daily Summary sits below the selected agenda date and timezone, before
+the booking results, and continues to summarize the selected date.
 
 The committed frontend lock resolves React 19.3.1, TypeScript 6.0.3, Vite 8.4.0,
 Tailwind 4.3.5, TanStack Query 5.108.4, Lucide React 1.82.0, Radix Dialog 1.3.1,
@@ -287,4 +289,51 @@ metadata spans while automatic private tracing stays disabled. No product hybrid
 mode, schema or scheduling authorization change is introduced. See
 [evaluation and observability](evaluation-and-observability.md) and
 [Phase 7 report](../development/phase7-report.md) for actual results, model-quality
-shortfalls and pending owner-controlled verification. Phase 8 is not started.
+shortfalls and pending owner-controlled verification. Current delivery status is
+in the [Phase 8 report](../development/phase8-report.md).
+
+## Owner acceptance feedback corrections
+
+The homepage composer creates a session only when needed for its first submitted turn.
+Each current approval is attached to the matching assistant response by its durable
+action ID; prior previews are collapsed/read-only, including compatibility fallback
+for older stored responses. Approval expiration has a client deadline timer and a
+server-enforced boundary. Successful history refresh has explicit feedback; preparation
+of a fresh expired preview still uses the shared conversation and requires new consent.
+UNKNOWN is not a permission to prepare/retry an uncertain mutation.
+
+Agenda accepts a directly selected YYYY-MM-DD date via the optional day parameter,
+with the chosen timezone and local midnight boundaries. Frontend cache identity includes
+both date and timezone. Date navigation is not a complete calendar/event-mirroring feature.
+Live successful connectivity badges are hidden; errors and the Live mutation warning
+remain. See [feedback verification](../development/phase8-feedback-report.md).
+
+The second owner review keeps streaming behavior unchanged. Approval details use
+structured rows and a nested original-meeting card, with one expiration notice.
+Display-only timezone labels replace underscores without changing IANA identifiers.
+Repeated pending previews retain action identity so only the latest matching message
+owns controls. Exact `confirm cancel` input is accepted only for cancellation by both
+trusted consent gates; quoted or extended input does not authorize it. The selected-day
+summary button is named `Generate Daily Summary`. See the
+[second review report](../development/phase8-review2-report.md).
+
+
+## Owned event type editor
+
+The owner-authorized Event types panel reads GET /event-types?session_id=... and
+submits a typed event_type_edit draft through the existing chat stream. It uses
+the same shared conversation, approval graph, confirmation commands and durable
+action controller. Four settings appear in a before/after table. Catalog refresh
+follows verified writes; no new direct-write endpoint or client consent flag exists.
+See [event-type editing](event-type-editing.md) for ownership, migration and UNKNOWN
+boundaries. Missing-duration messages list available types and their actual allowed
+durations without inviting incompatible selection or shortening a meeting.
+
+
+## New types and catalog count
+
+The later owner-authorized creation form is part of the same panel. A typed
+event_type_create draft uses the existing chat stream and exact action confirmation.
+GET /event-types/summary returns only the full provider catalog count under the
+browser workspace guard. The sidebar shows view N event type(s), sharing a full-width
+action grid with Generate Daily Summary. See [creation architecture](event-type-creation.md).

@@ -16,6 +16,8 @@ class Role(StrEnum):
 
 
 class Intent(StrEnum):
+    CREATE_EVENT_TYPE = "create_event_type"
+    EDIT_EVENT_TYPE = "edit_event_type"
     BOOK = "book"
     LIST = "list"
     CANCEL = "cancel"
@@ -31,6 +33,8 @@ class TaskStatus(StrEnum):
 
 
 class ActionType(StrEnum):
+    CREATE_EVENT_TYPE = "create_event_type"
+    EDIT_EVENT_TYPE = "edit_event_type"
     BOOK = "book"
     CANCEL = "cancel"
     RESCHEDULE = "reschedule"

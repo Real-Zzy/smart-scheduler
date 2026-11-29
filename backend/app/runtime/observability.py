@@ -22,6 +22,7 @@ TOOLS = {
     "list_bookings",
     "get_booking",
     "get_available_slots",
+    "diagnose_availability",
     "match_event_types",
     "daily_summary",
     "prepare_action",

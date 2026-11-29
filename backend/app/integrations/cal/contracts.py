@@ -1,10 +1,12 @@
 """Minimal external transport schemas. Extra Cal.com fields are deliberately ignored."""
 
+from datetime import date
 from typing import Literal
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveInt
 
 from app.schemas.scheduling import BookingStatus
+from app.schemas.working_hours import ClockText, Weekday
 
 
 class External(BaseModel):
@@ -34,11 +36,16 @@ class FieldData(External):
 
 
 class EventTypeData(External):
+    scheduleId: PositiveInt | None = None
+    slug: str | None = None
     id: PositiveInt
     title: str
     lengthInMinutes: PositiveInt
     lengthInMinutesOptions: list[PositiveInt] | None = None
     ownerId: int | None = None
+    description: str | None = None
+    teamId: int | None = None
+    parentId: int | None = None
     hosts: list[HostData] = Field(default_factory=list)
     bookingFields: list[FieldData] = Field(default_factory=list)
     recurrence: dict[str, object] | None = None
@@ -47,6 +54,11 @@ class EventTypeData(External):
     isInstantEvent: bool = False
     requiresBookerEmailVerification: bool = False
     price: int = 0
+
+
+class EventTypeEnvelope(External):
+    status: Literal["success"]
+    data: EventTypeData
 
 
 class EventTypesEnvelope(External):
@@ -98,3 +110,30 @@ class SlotData(External):
 class SlotsEnvelope(External):
     status: Literal["success"]
     data: dict[str, list[SlotData]]
+
+
+class ScheduleRuleData(External):
+    days: tuple[Weekday, ...]
+    startTime: ClockText
+    endTime: ClockText
+
+
+class ScheduleOverrideData(External):
+    date: date
+    startTime: ClockText
+    endTime: ClockText
+
+
+class ScheduleData(External):
+    id: PositiveInt
+    ownerId: PositiveInt
+    name: str
+    timeZone: str
+    isDefault: bool = Field(strict=True)
+    availability: list[ScheduleRuleData]
+    overrides: list[ScheduleOverrideData]
+
+
+class ScheduleEnvelope(External):
+    status: Literal["success"]
+    data: ScheduleData | None
