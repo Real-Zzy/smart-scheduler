@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { prove } from "./fixtures";
+import { calendarDate, shiftDay } from "../../src/lib/time";
+import type { Booking, Message, Session } from "../../src/types/api";
 async function start(page: Page) {
   await page.goto("/");
   await expect(page.getByText("MOCK MODE", { exact: true })).toBeVisible();
@@ -26,6 +28,66 @@ async function approve(page: Page, label: string) {
   else await button.click();
   await expect(button).toHaveCount(0, { timeout: 30000 });
   await expect(page.getByText(/Operation verified/).last()).toBeVisible();
+}
+async function currentSession(page: Page): Promise<Session> {
+  const sid = await page.evaluate(() =>
+    localStorage.getItem("calpilot-session"),
+  );
+  expect(sid).toBeTruthy();
+  const response = await page.request.get(`/api/v1/sessions/${sid}`);
+  expect(response.ok()).toBeTruthy();
+  return response.json();
+}
+async function lastAssistantMessage(page: Page): Promise<Message | undefined> {
+  const sid = await page.evaluate(() =>
+    localStorage.getItem("calpilot-session"),
+  );
+  expect(sid).toBeTruthy();
+  const response = await page.request.get(`/api/v1/sessions/${sid}/messages`);
+  expect(response.ok()).toBeTruthy();
+  const messages: Message[] = await response.json();
+  return messages.filter((message) => message.role === "assistant").at(-1);
+}
+async function verifiedCreatedBooking(page: Page): Promise<Booking> {
+  const message = await lastAssistantMessage(page);
+  expect(message?.response?.action_state).toBe("SUCCEEDED");
+  expect(message?.response?.bookings).toHaveLength(1);
+  const booking = message!.response!.bookings[0].booking;
+  expect(booking.status).toBe("accepted");
+  expect(booking.uid).toBeTruthy();
+  return booking;
+}
+async function listAndVerifyBooking(page: Page, booking: Booking) {
+  const previous = await lastAssistantMessage(page);
+  const before = await page.locator(".message.assistant").count();
+  const day = new Date(booking.start).toISOString().slice(0, 10);
+  await say(page, `List my meetings on ${day} in UTC`);
+  await expect
+    .poll(async () => {
+      const latest = await lastAssistantMessage(page);
+      if (!latest || latest.id === previous?.id) return null;
+      return latest.response?.bookings.map(({ booking: b }) => ({
+        uid: b.uid,
+        start: b.start,
+        end: b.end,
+        status: b.status,
+      }));
+    })
+    .toEqual([
+      {
+        uid: booking.uid,
+        start: booking.start,
+        end: booking.end,
+        status: booking.status,
+      },
+    ]);
+  await expect(page.locator(".message.assistant")).toHaveCount(before + 1);
+  const cards = page
+    .locator(".message.assistant")
+    .last()
+    .locator(".booking-card");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.getByText(booking.title, { exact: true })).toBeVisible();
 }
 test("complete scheduling lifecycle through React, Nginx and shared Agent", async ({
   page,
@@ -64,6 +126,7 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
   await expect(page.locator("details.confirmation-card[open]")).toHaveCount(1);
   await prove(page, "pending");
   await approve(page, "Confirm booking");
+  const created = await verifiedCreatedBooking(page);
   await say(
     page,
     "please check if the meeting I just booked exists in the calendar",
@@ -71,18 +134,13 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
   await expect(
     page.getByText(/referenced Cal.com booking exists/),
   ).toBeVisible();
-  const selectedDate = new Date();
-  const weekday = (selectedDate.getUTCDay() + 6) % 7;
-  selectedDate.setUTCDate(selectedDate.getUTCDate() + 7 - weekday);
-  const day = selectedDate.toISOString().slice(0, 10);
+  const session = await currentSession(page);
+  const day = calendarDate(session.timezone, new Date(created.start));
   await page.getByLabel("Agenda date").fill(day);
   await expect(
     page.locator(".agenda-panel").getByText("Synthetic test meeting"),
   ).toBeVisible();
-  selectedDate.setUTCDate(selectedDate.getUTCDate() + 2);
-  await page
-    .getByLabel("Agenda date")
-    .fill(selectedDate.toISOString().slice(0, 10));
+  await page.getByLabel("Agenda date").fill(shiftDay(day, 2));
   await expect(
     page.locator(".agenda-panel").getByText("No bookings on this date"),
   ).toBeVisible();
@@ -90,8 +148,7 @@ test("complete scheduling lifecycle through React, Nginx and shared Agent", asyn
   await expect(
     page.locator(".agenda-panel").getByText("Synthetic test meeting"),
   ).toBeVisible();
-  await say(page, "List my meetings next week");
-  await expect(page.getByText("Synthetic test meeting").first()).toBeVisible();
+  await listAndVerifyBooking(page, created);
   await page.screenshot({
     path: "test-results/booking-list.png",
     fullPage: true,
@@ -164,6 +221,7 @@ test("reload restores exact pending preview without dispatch and stale preview c
     .click();
   await expect(page.getByText(/Historical preview/).first()).toBeVisible();
   await approve(page, "Confirm booking");
+  const created = await verifiedCreatedBooking(page);
   await page
     .getByRole("button", { name: "New conversation", exact: true })
     .click();
@@ -173,8 +231,7 @@ test("reload restores exact pending preview without dispatch and stale preview c
   await expect(
     page.getByRole("textbox", { name: "Message CalPilot" }),
   ).toBeEnabled();
-  await say(page, "List my meetings next week");
-  await expect(page.getByText("Synthetic test meeting").first()).toBeVisible();
+  await listAndVerifyBooking(page, created);
 });
 test("empty workspace and mobile layout remain usable", async ({ page }) => {
   await page.goto("/");

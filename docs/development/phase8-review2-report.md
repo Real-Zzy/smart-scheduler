@@ -106,3 +106,74 @@ Deployment verification used local health/configuration endpoints, static assets
 read-only database checks. No real working-hours, event-type or booking operation,
 model request, automatic commit or push was performed. Private rows/digests are not
 published. This does not claim new Live approval/lifecycle testing or remote CI.
+
+## Later E2E booking-date query correction, 2026-11-29
+
+The owner supplied a CI failure at the final listing assertion of the reload/stale
+approval test. That scenario booked next Monday explicitly in UTC, then queried
+next week in a new conversation using its local timezone. Fixed-clock regressions
+reproduce a valid exclusion when UTC is already Monday and New York is still Sunday;
+the supplied CI log alone does not establish its actual execution timestamp.
+
+The two related browser scenarios now capture the successful creation response and
+query its actual UTC calendar date with an explicit UTC timezone. Returned UID,
+start, end and status must match the created booking in a new durable assistant
+message, and its booking card must appear in the latest response. Generic fixture
+title presence is no longer the identity assertion. Agenda date selection also uses
+the created booking's actual start and the session timezone instead of reconstructing
+next Monday from the test runner's current date. Original approval, reload, stale
+preview and lifecycle assertions and timeouts are retained.
+
+Three new offline cases exercise actual Mock language extraction, temporal resolution
+and BookingService filtering under fixed winter/summer week-boundary clocks and an
+aligned-week control. The explicit-date query returns the exact synthetic booking;
+relative-week queries preserve their intended local-time semantics. Matching isolated
+graph regressions use one owned Mock workspace shared by two conversations and
+require the same UID after switching to America/New_York. No production behavior,
+clock defaults, dependencies or migrations are changed by this test correction.
+
+Actual checks: make check passed 304 offline tests and its quality/dataset-validation
+gates; make frontend-check passed 55 tests, lint, formatting, types and production
+build. The three new offline regressions passed. Docker-backed verification was
+initially blocked: the test-service startup stalled, docker info exceeded a 12-second
+bound, and a direct local Engine ping exceeded six seconds. Only the stalled
+test-start command was terminated; no owner container was stopped or restarted by
+that attempt. The owner subsequently restarted Docker Desktop, resolving this blocker.
+The fresh local results below supersede the earlier pending verification status;
+no remote CI rerun is claimed.
+
+The .env file remains ignored, untracked and unstaged. No real provider or model call,
+real meeting mutation, owner database change, commit or push was performed.
+
+### Resumed integration verification
+
+After the owner restarted Docker Desktop, bounded read-only checks passed for Docker
+Engine 29.7.2 and Compose 5.5.0. The dedicated disposable PostgreSQL/Redis services
+became healthy. All three new production-graph integration regressions passed in
+10.80 seconds: winter UTC/New York week boundary, summer week boundary and aligned-week
+control. They verify exact booking identity across conversations with explicitly
+dated UTC queries. This run targets the three new integration cases; it is not a
+claim that the full historical infrastructure suite was rerun.
+
+### Complete E2E verification
+
+The isolated acceptance stack was rebuilt from current source and verified as Mock
+Mode with empty external keys and no packaged .env. All four services were healthy;
+75 packaged source/configuration hashes and all three served frontend assets matched
+the checkout and current production build. Dedicated integration services were stopped
+before browser execution to avoid overlapping infrastructure load.
+
+The complete Chromium suite passed all twelve scenarios in one run (1.2 minutes),
+including the originally failing reload/stale-preview scenario, which passed in
+2.3 seconds. The actual-date query checks the created UID, start, end and accepted
+status in a new durable response and the latest visible booking card. The complete
+lifecycle, independent approvals, UNKNOWN recovery, event types, working hours,
+responsive layout, SSE/security and conversation-switch isolation scenarios also
+passed. No additional code correction, timeout increase, assertion removal or test
+retry was needed during this resumed verification.
+
+Only isolated test containers were stopped after verification; volumes were retained.
+Normal owner services were not rebuilt, stopped or reconfigured by this task. The
+.env file remains ignored, untracked and unstaged. No real provider/model operation,
+real meeting mutation, automatic commit or push was performed. These are independently
+executed local Mock results, not new Live acceptance or observed remote CI results.
