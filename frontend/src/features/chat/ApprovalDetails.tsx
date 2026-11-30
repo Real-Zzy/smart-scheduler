@@ -29,6 +29,38 @@ function participants(rows: Row[], value: unknown, zone: string, prefix = "") {
   if (typeof person.timezone === "string" && person.timezone !== zone)
     rows.push([prefix + "Attendee time zone", timeZoneLabel(person.timezone)]);
 }
+function matchesStartTime(value: unknown, start: unknown, zone: string) {
+  if (typeof value !== "string" || typeof start !== "string") return false;
+  const instant = Date.parse(start);
+  if (!Number.isFinite(instant)) return false;
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed))
+    return Date.parse(trimmed) === instant;
+  const clock = /^([01]?\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(trimmed);
+  if (!clock || instant % 1000 !== 0) return false;
+  const local = new Intl.DateTimeFormat("en-GB", {
+    timeZone: zone,
+    hourCycle: "h23",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).format(new Date(instant));
+  return (
+    local === `${clock[1].padStart(2, "0")}:${clock[2]}:${clock[3] ?? "00"}`
+  );
+}
+function additionalMeetingField(
+  rows: Row[],
+  key: string,
+  value: unknown,
+  start: unknown,
+  zone: string,
+) {
+  if (key.replace(/[\s_-]/g, "").toLowerCase() === "starttime") {
+    if (!matchesStartTime(value, start, zone))
+      add(rows, "Additional field: Start time", value);
+  } else add(rows, label(key), value);
+}
 function meetingRows(data: Data, zone: string, original: boolean): Row[] {
   const rows: Row[] = [];
   if (original) {
@@ -74,7 +106,7 @@ function meetingRows(data: Data, zone: string, original: boolean): Row[] {
     data.guests.forEach((guest, i) => add(rows, `Guest ${i + 1}`, guest));
   add(rows, "Reason", data.reason);
   for (const [key, value] of Object.entries(object(data.fields)))
-    add(rows, label(key), value);
+    additionalMeetingField(rows, key, value, data.start, zone);
   const known = new Set([
     "title",
     "status",
@@ -93,7 +125,8 @@ function meetingRows(data: Data, zone: string, original: boolean): Row[] {
     "payload_hash",
   ]);
   for (const [key, value] of Object.entries(data))
-    if (!known.has(key)) add(rows, label(key), value);
+    if (!known.has(key))
+      additionalMeetingField(rows, key, value, data.start, zone);
   return rows;
 }
 function Fields({ rows }: { rows: Row[] }) {

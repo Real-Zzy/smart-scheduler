@@ -83,3 +83,26 @@ and source hashes. Live browser acceptance and remote CI are not claimed.
 A later, separately authorized [event-duration prompt correction](phase8-event-duration-feedback.md)
 clarifies missing compatible types and restricts offered alternatives. Its checks are
 recorded separately; this report's image/source identities remain historical.
+
+## Later start-time display correction and deployment, 2026-11-29
+
+The owner reported a duplicate Start time in approval details. Equivalent additional
+start_time values now reuse the canonical full date/time row. Different values remain
+visible as Additional field: Start time, so presentation never hides a conflicting
+value or changes the immutable payload. All 55 frontend tests, quality checks and the
+production build passed for this correction, including equivalent local/offset times,
+original/replacement sections and preservation of different custom-field values.
+
+The owner separately authorized rebuilding/restarting the normal frontend/backend.
+Both replacement services are healthy. The 75 packaged backend source/configuration
+hashes and served frontend assets match the checkout/current production build, and
+local health endpoints return 200. Existing Live mode and complete runtime settings
+were preserved. The .env file retained identical content and metadata and remains
+ignored, untracked and unstaged. PostgreSQL/Redis container identities and volume
+mounts are unchanged; all five application tables retained identical row counts and
+content digests. Normal startup retained migration 0003, without a new migration.
+
+Deployment verification used local health/configuration endpoints, static assets and
+read-only database checks. No real working-hours, event-type or booking operation,
+model request, automatic commit or push was performed. Private rows/digests are not
+published. This does not claim new Live approval/lifecycle testing or remote CI.

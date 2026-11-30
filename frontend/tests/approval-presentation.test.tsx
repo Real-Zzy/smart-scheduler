@@ -82,3 +82,85 @@ it("retains a differing attendee time zone without changing the IANA identifier"
   );
   expect(zone).toBe("America/Los_Angeles");
 });
+
+it.each(["fields", "top-level"])(
+  "shows the canonical start once when %s contains the same local start time",
+  (source) => {
+    const data = {
+      ...parameters,
+      ...(source === "fields"
+        ? { fields: { start_time: "13:00", topic: "Synthetic topic" } }
+        : { start_time: "13:00" }),
+    };
+    const before = JSON.stringify(data);
+    render(
+      <ApprovalDetails
+        preview={{
+          operation: "book",
+          timezone: "America/New_York",
+          parameters: data,
+        }}
+        zone="UTC"
+      />,
+    );
+    expect(screen.getAllByText("Start time")).toHaveLength(1);
+    expect(
+      screen.queryByText("13:00", { exact: true }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Additional field: Start time"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/Jan 8, 1:00 PM EST/)).toBeVisible();
+    if (source === "fields")
+      expect(screen.getByText("Synthetic topic")).toBeVisible();
+    expect(JSON.stringify(data)).toBe(before);
+  },
+);
+it("keeps a different additional start time visible for approval review", () => {
+  render(
+    <ApprovalDetails
+      preview={{
+        operation: "book",
+        timezone: "America/New_York",
+        parameters: { ...parameters, fields: { start_time: "14:00" } },
+      }}
+      zone="UTC"
+    />,
+  );
+  expect(screen.getAllByText("Start time")).toHaveLength(1);
+  expect(screen.getByText("Additional field: Start time")).toBeVisible();
+  expect(screen.getByText("14:00", { exact: true })).toBeVisible();
+});
+it("deduplicates equivalent instants separately in original and rescheduled previews", () => {
+  render(
+    <ApprovalDetails
+      preview={{
+        operation: "reschedule",
+        timezone: "America/New_York",
+        original: {
+          ...parameters,
+          fields: { start_time: "2030-01-08T13:00:00-05:00" },
+        },
+        parameters: {
+          ...parameters,
+          start: "2030-01-08T19:00:00Z",
+          fields: { start_time: "14:00" },
+        },
+      }}
+      zone="UTC"
+    />,
+  );
+  expect(
+    within(
+      screen.getByRole("region", { name: "Original meeting" }),
+    ).getAllByText("Start time"),
+  ).toHaveLength(1);
+  expect(
+    within(screen.getByRole("region", { name: "New schedule" })).getAllByText(
+      "Start time",
+    ),
+  ).toHaveLength(1);
+  expect(
+    screen.queryByText("Additional field: Start time"),
+  ).not.toBeInTheDocument();
+});

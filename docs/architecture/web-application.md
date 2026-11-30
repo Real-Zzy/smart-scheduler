@@ -310,6 +310,10 @@ remain. See [feedback verification](../development/phase8-feedback-report.md).
 
 The second owner review keeps streaming behavior unchanged. Approval details use
 structured rows and a nested original-meeting card, with one expiration notice.
+Additional start_time fields that match the canonical start instant or local clock
+are displayed once, using the complete canonical date/time. Differing values remain
+visible as Additional field: Start time. This presentation rule never changes the
+immutable preview payload or the fields submitted for authorization.
 Display-only timezone labels replace underscores without changing IANA identifiers.
 Repeated pending previews retain action identity so only the latest matching message
 owns controls. Exact `confirm cancel` input is accepted only for cancellation by both
